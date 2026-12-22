@@ -65,7 +65,7 @@ Test post: https://boosty.to/pixel_devil/posts/26c93455-3a76-4c9a-b0a1-d4dbb3ab2
 
 1. Needs a published release with helper assets.
 2. Run the one-line PowerShell command from the README.
-3. It asks for the extension folder; give the "Load unpacked" folder.
+3. It uses `%LOCALAPPDATA%\BoostyBoost\extension`, or the folder given with `-ExtensionDir`.
 4. It reports a verified checksum and the registered host.
 5. Reopen the popup: "Update helper: vX.Y.Z".
 6. With a newer release, "Update to vX.Y.Z" updates and reloads the extension.

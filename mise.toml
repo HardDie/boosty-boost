@@ -132,6 +132,26 @@ description = "Lint GitHub Actions workflows"
 dir = "{{config_root}}"
 run = "actionlint"
 
+# Release (`.github/workflows/release.yml`, ADR 003)
+# Both read RELEASE_TAG (plain vX.Y.Z), e.g. `RELEASE_TAG=v1.2.3 mise run release:assets`.
+
+[tasks."release:version"]
+description = "Validate RELEASE_TAG and write its version into extension/package.json"
+dir = "{{config_root}}"
+run = "node extension/scripts/release.ts version"
+
+[tasks."release:assets"]
+description = "Build, verify and checksum every release asset into dist/"
+dir = "{{config_root}}"
+# The helper is linked with the same tag; release.ts checks both match it.
+env = { HELPER_VERSION = "{{ get_env(name='RELEASE_TAG', default='') }}" }
+run = [
+  "mise run release:version",
+  "mise run ext:zip",
+  "mise run helper:build:all",
+  "node extension/scripts/release.ts assets",
+]
+
 # Aggregate
 
 [tasks.check]

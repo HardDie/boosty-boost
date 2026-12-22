@@ -5,12 +5,18 @@ export default defineConfig({
   plugins: [WxtVitest()],
   test: {
     environment: "jsdom",
-    include: ["src/**/*.test.ts", "tests/unit/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.ts", "tests/unit/**/*.test.ts"],
     restoreMocks: true,
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts"],
-      exclude: ["src/entrypoints/**", "src/**/*.test.ts", "src/**/*.d.ts", "src/**/types.ts"],
+      include: ["src/**/*.ts", "scripts/**/*.ts"],
+      exclude: [
+        "src/entrypoints/**",
+        "src/**/*.test.ts",
+        "scripts/**/*.test.ts",
+        "src/**/*.d.ts",
+        "src/**/types.ts",
+      ],
       reporter: ["text", "html", "lcov"],
       thresholds: {
         lines: 90,

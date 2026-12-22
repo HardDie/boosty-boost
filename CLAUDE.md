@@ -135,3 +135,22 @@ To be filled by the scaffold steps.
 5. Conventional commit messages, for example `docs: add ADRs`.
 6. A change that contradicts an ADR updates that ADR in the same commit.
 7. New user-visible behavior updates its use case in the same commit.
+
+## 7. Release
+
+1. Do not bump versions by hand; the tag sets them.
+2. Cut a release: `git tag -a vX.Y.Z -m "<notes>"`, then `git push origin vX.Y.Z`.
+   1. Tags are plain semver `vX.Y.Z`; anything else fails.
+   2. The tag message becomes the release notes.
+   3. A lightweight tag gets generated notes.
+3. Workflow: `.github/workflows/release.yml`.
+   1. Job `build` runs `mise run check`, then `mise run release:assets`.
+   2. Job `publish` runs `gh release create`; only it has `contents: write`.
+   3. Manual run (`workflow_dispatch`) is a dry run: artifact only.
+4. Local dry run: `RELEASE_TAG=v0.1.0 mise run release:assets`.
+   1. Output goes to `dist/` (gitignored).
+   2. It rewrites `extension/package.json`; revert it after a dry run.
+5. Assets: names in [ADR 003](docs/architecture/003-updates-github-releases-helper.md), item 9.
+6. Script: `extension/scripts/release.ts`, plain Node, tested by Vitest.
+   1. `release:version` validates the tag and sets the package version.
+   2. `release:assets` checks the zip manifest and helper versions against the tag.

@@ -77,6 +77,20 @@ Use options 1, 2 and 4.
    1. Tag `vX.Y.Z` triggers GitHub Actions.
    2. Assets: extension zip, helper binaries, SHA-256 checksums.
    3. Version comes from the tag.
+   4. Workflow `.github/workflows/release.yml` on tags `v*.*.*`.
+   5. Tags must be plain `vX.Y.Z`; anything else fails the run.
+   6. `release:version` writes the tag version into `extension/package.json`.
+   7. `HELPER_VERSION` is the tag; the helper is linked with it.
+   8. `release:assets` fails if the zip manifest or helper disagree with the tag.
+   9. The build job runs `mise run check` before any asset is made.
+   10. Asset `boosty-boost-chrome-<X.Y.Z>.zip`; manifest.json at the zip root.
+   11. Assets `boosty-boost-helper-<os>-<arch>[.exe]`.
+   12. Targets: windows-amd64, darwin-arm64, darwin-amd64, linux-amd64.
+   13. `install.ps1` and `install.sh` from `helper/install/`, when present.
+   14. `SHA256SUMS` in `sha256sum` format covers every other asset.
+   15. Only the publish job gets `contents: write`; it runs `gh release create`.
+   16. Notes: annotated tag message, else `--generate-notes`.
+   17. `workflow_dispatch` is a dry run: build and artifact, no release.
 10. Update checker cadence.
     1. Checks on install and on browser startup.
     2. Then a `chrome.alarms` alarm every 24 hours.

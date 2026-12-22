@@ -92,7 +92,7 @@ Rules for every step:
     1. `install.ps1` (Windows) and `install.sh` (macOS, Linux).
     2. Native messaging host registration per OS.
     3. Extension calls the helper, then `chrome.runtime.reload()`.
-16. [ ] **Release pipeline**
+16. [x] **Release pipeline**
     1. Tag `vX.Y.Z` builds the extension zip and helper binaries.
     2. SHA-256 checksums attached to the release.
 17. [ ] **End-to-end tests and manual check**

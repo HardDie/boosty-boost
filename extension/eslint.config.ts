@@ -5,7 +5,14 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig(
   {
-    ignores: [".output/", ".wxt/", "coverage/", "node_modules/"],
+    ignores: [
+      ".output/",
+      ".wxt/",
+      "coverage/",
+      "node_modules/",
+      "test-results/",
+      "playwright-report/",
+    ],
   },
   eslint.configs.recommended,
   tseslint.configs.strictTypeChecked,

@@ -10,6 +10,8 @@ helper/bin/
 
 # Tests
 coverage/
+test-results/
+playwright-report/
 
 # Secrets: the extension signing key never enters the repo
 *.pem

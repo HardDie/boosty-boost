@@ -1,0 +1,58 @@
+import { VIDEO_ID } from "../support/boosty";
+import { expect, test } from "../support/fixtures";
+import { readSettings, readStorage } from "../support/storage";
+
+interface Positions {
+  readonly entries?: Record<string, { position: number }>;
+}
+
+test("UC-06 resumes at the saved position after a reload", async ({ openPost, page, worker }) => {
+  let player = await openPost();
+  await player.start();
+  await player.playsPast(1);
+  await player.seek(20);
+  await player.playsPast(21);
+  await player.press("k");
+  await expect.poll(async () => (await player.state()).paused).toBe(true);
+  const paused = await player.time();
+  await expect
+    .poll(
+      async () =>
+        ((await readStorage(worker, "watchPositions")) as Positions | undefined)?.entries?.[
+          VIDEO_ID
+        ]?.position,
+    )
+    .toBeCloseTo(paused, 0);
+
+  await page.reload();
+  player = await openPost();
+  await player.start();
+  await player.playsPast(paused);
+  // It started at the saved spot, not at 0 and not far after it.
+  expect(await player.time()).toBeLessThan(paused + 5);
+});
+
+test("UC-07 speed and quality persist across a reload", async ({ openPost, page, worker }) => {
+  let player = await openPost();
+  await player.start();
+  await player.playsPast(1);
+
+  await player.press("Shift+Period");
+  await player.press("Shift+Period");
+  await expect.poll(async () => (await player.state()).rate).toBe(1.5);
+
+  await player.box.hover();
+  await player.host.locator(".shaka-overflow-menu-button").click();
+  await player.host.locator(".shaka-resolution-button").click();
+  await player.host.locator(".shaka-resolutions button", { hasText: "144p" }).click();
+  await expect.poll(async () => (await player.state()).height).toBe(144);
+  await expect.poll(async () => (await readSettings(worker)).quality).toBe(144);
+  expect((await readSettings(worker)).playbackRate).toBe(1.5);
+
+  await page.reload();
+  player = await openPost();
+  await player.start();
+  await player.playsPast(0.5);
+  expect((await player.state()).rate).toBe(1.5);
+  expect((await player.state()).height).toBe(144);
+});

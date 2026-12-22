@@ -174,6 +174,12 @@ Use option 1.
    2. Seen in the step 9 browser check; fix in `session.ts` later.
    3. Resolved in roadmap step 21: `session.ts` sends `seek` (item 10.3).
    4. Browser check: offline and blocked CDN both resumed at the seek target.
+7. A broken fragment far ahead in the buffer is blamed on the play position.
+   1. Chrome fails the append with `3/3016` long before playback gets there.
+   2. `mediaError.position` is `currentTime`, so skips jump good video in 6 s steps.
+   3. After 10 recoveries the player gives up.
+   4. Seen in the roadmap step 17 e2e suite; the spec is `test.fixme` until fixed.
+   5. A broken fragment at the play position is skipped as planned.
 
 ### Neutral
 

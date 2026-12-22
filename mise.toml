@@ -57,6 +57,28 @@ description = "Run extension unit tests with coverage thresholds"
 dir = "{{config_root}}/extension"
 run = "pnpm test:coverage"
 
+[tasks."ext:e2e"]
+description = "Build the extension and run the hermetic Playwright e2e suite"
+dir = "{{config_root}}/extension"
+run = ["pnpm build", "pnpm e2e"]
+
+[tasks."ext:e2e:live"]
+description = "Opt-in smoke e2e against the real boosty.to test post (never in CI)"
+dir = "{{config_root}}/extension"
+env = { E2E_LIVE = "1" }
+run = ["pnpm build", "pnpm e2e"]
+
+[tasks."ext:e2e:browsers"]
+description = "Install Playwright Chromium for the e2e suite (CI adds --with-deps)"
+dir = "{{config_root}}/extension"
+run = "pnpm e2e:browsers"
+
+[tasks."ext:e2e:media"]
+description = "Regenerate the committed e2e test video with ffmpeg"
+dir = "{{config_root}}/extension"
+tools = { "conda:ffmpeg" = "9.1.0" }
+run = "pnpm e2e:media"
+
 [tasks."ext:check"]
 description = "All extension gates: typecheck, lint, format, coverage"
 dir = "{{config_root}}/extension"

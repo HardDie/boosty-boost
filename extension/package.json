@@ -19,10 +19,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e:browsers": "playwright install --no-shell chromium",
+    "e2e:media": "node e2e/media/generate.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test:coverage"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",

@@ -59,6 +59,44 @@ jobs:
           path: extension/.output/*.zip
           if-no-files-found: error
 
+  e2e:
+    name: Extension e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: node pnpm
+      - name: Locate pnpm store
+        id: pnpm-store
+        working-directory: extension
+        run: echo "path=$(mise exec -- pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('extension/pnpm-lock.yaml', 'mise.toml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run ext:install
+      # The browser build is pinned by the Playwright version in the lockfile.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('extension/pnpm-lock.yaml') }}
+      # --with-deps installs the system libraries; a cached browser is not downloaded again.
+      - run: mise run ext:e2e:browsers -- --with-deps
+      # Hermetic: no real Boosty, CDN or GitHub (CLAUDE.md, 4.1).
+      - run: mise run ext:e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: |
+            extension/test-results/
+            extension/playwright-report/
+          if-no-files-found: ignore
+
   helper:
     name: Helper (${{ matrix.os }})
     strategy:

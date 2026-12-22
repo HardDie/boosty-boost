@@ -1,2 +1,5 @@
 # LF everywhere, also on Windows checkouts (gofmt and Prettier expect LF).
 * text=auto eol=lf
+
+# Test media stays byte for byte.
+*.mp4 binary

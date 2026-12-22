@@ -45,6 +45,7 @@ boosty-boost/
 9. `extension/src/player/download/`: download button and quality menu (UC-09).
 10. `extension/src/download/`: download messages, file names, background handler.
 11. `extension/src/player/stats/`: stats line and buffer health indicator (UC-05).
+12. `extension/e2e/`: Playwright e2e suite; separate from Vitest.
 
 ## 3. Docs
 
@@ -57,6 +58,7 @@ boosty-boost/
 7. `docs/wiki/`: package notes for developers (later).
 8. Short lines and stable numbered lists in all of these.
 9. Append new list items and index rows; never renumber.
+10. `docs/manual-check.md`: manual check in a real Chrome on Windows.
 
 ## 4. Commands
 
@@ -78,6 +80,15 @@ To be filled by the scaffold steps.
    2. The private key is never committed.
 10. WXT auto-imports are off; import WXT helpers explicitly.
 11. Tools come from mise; see 4.3.
+12. E2E: `mise run ext:e2e` (build, then the hermetic Playwright suite).
+    1. Config `extension/e2e/playwright.config.ts`; specs in `e2e/specs/`, one per area.
+    2. `FakeBoosty` (`e2e/support/boosty.ts`) routes every request; nothing real is called.
+    3. Hosts resolve to nothing (`--host-resolver-rules`), so browser downloads stay offline.
+    4. Test video: `e2e/media/*.mp4`, committed (~1.1 MB); DASH and HLS manifests are built per request.
+    5. Regenerate it: `mise run ext:e2e:media` (pins ffmpeg via mise for that task only).
+    6. Browsers once: `mise run ext:e2e:browsers`.
+    7. Live smoke on the real test post: `mise run ext:e2e:live`; opt-in, never in CI.
+    8. Wait on conditions (`expect.poll`, locators); no fixed sleeps.
 
 ### 4.2 Helper (`helper/`)
 
@@ -121,6 +132,7 @@ To be filled by the scaffold steps.
 6. Pin every action to a full commit SHA with a version comment.
 7. Windows sets `HELPER_RACE=0`; Linux and macOS keep `-race`.
 8. `.gitattributes` forces LF so format checks pass on Windows.
+9. Job `e2e` (Ubuntu) runs `mise run ext:e2e`; traces and screenshots upload on failure.
 
 ## 5. Engineering rules
 

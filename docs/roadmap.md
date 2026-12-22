@@ -96,7 +96,7 @@ Rules for every step:
 16. [x] **Release pipeline**
     1. Tag `vX.Y.Z` builds the extension zip and helper binaries.
     2. SHA-256 checksums attached to the release.
-17. [ ] **End-to-end tests and manual check**
+17. [x] **End-to-end tests and manual check**
     1. Playwright with the built extension in Chromium.
     2. Simulated network loss and expired links.
     3. Manual check on the test video.

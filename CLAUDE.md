@@ -37,6 +37,7 @@ boosty-boost/
 2. Roadmap steps 2 and 3 create them.
 3. `extension/` exists since roadmap step 2.
 4. Unit tests sit next to the code as `*.test.ts`.
+5. `helper/` exists since roadmap step 3.
 
 ## 3. Docs
 
@@ -73,9 +74,13 @@ To be filled by the scaffold steps.
 
 ### 4.2 Helper (`helper/`)
 
-1. Lint: to be filled by roadmap step 3.
-2. Tests: to be filled by roadmap step 3.
-3. Build: to be filled by roadmap step 3.
+1. Lint: `mise run helper:lint` (golangci-lint v2, zero issues); format: `mise run helper:format`.
+2. Tests: `mise run helper:test` (`go test -race -cover`).
+3. Build: `mise run helper:build` to `helper/bin/`; all OS: `mise run helper:build:all`.
+4. All gates: `mise run helper:check` (lint, tests, cross-build).
+5. Version: `-ldflags -X .../internal/version.version`; mise reads `HELPER_VERSION` (default `dev`).
+6. `main.go` stays thin; logic lives in `internal/` packages.
+7. Lint config: `helper/.golangci.yml`.
 
 ### 4.3 Toolchain (mise)
 
@@ -84,7 +89,7 @@ To be filled by the scaffold steps.
 3. `mise.toml` pins Node, pnpm, Go and golangci-lint.
 4. Run everything as `mise run <task>`; list tasks with `mise tasks`.
 5. `mise run check` runs the gates of every module.
-6. Module tasks are namespaced: `ext:*`, later `helper:*`.
+6. Module tasks are namespaced: `ext:*`, `helper:*`.
 7. CI (roadmap step 4) uses `jdx/mise-action` and the same tasks.
 8. Do not install pnpm globally; mise provides it.
 

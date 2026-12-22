@@ -37,7 +37,7 @@ Rules for every step:
    3. Vitest with jsdom and coverage thresholds.
    4. Fixed extension ID through the manifest `key`.
    5. Empty content script on `https://boosty.to/*`.
-3. [ ] **Go helper scaffold**
+3. [x] **Go helper scaffold**
    1. `helper/`: Go module, `cmd/boosty-boost-helper`.
    2. Strict `golangci-lint` config.
    3. A first table test.

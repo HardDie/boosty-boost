@@ -931,3 +931,138 @@ describe("log actions", () => {
     expect(only(low.actions, "scheduleRetry").delayMs).toBe(500);
   });
 });
+
+describe("broken segment ranges (roadmap step 22)", () => {
+  const ahead = { contentType: "video", start: 20.2, duration: 4 };
+  const appendError = (position: number, segment = ahead): RecoveryEvent => ({
+    type: "mediaError",
+    fatal: true,
+    position,
+    segment,
+    detail: "shaka 3/3016",
+  });
+
+  it("retries a broken segment far ahead once at the play position", () => {
+    const { state, actions } = run(playingAt(2), [appendError(2)]);
+    expect(types(actions)).toEqual(["reloadSource", "showError"]);
+    expect(only(actions, "reloadSource")).toEqual({
+      type: "reloadSource",
+      position: 2,
+      autoplay: true,
+    });
+    expect(only(actions, "showError")).toMatchObject({
+      summary: "Video decode error at 0:20, recovering",
+      details: { position: 20.2, segment: ahead },
+    });
+    expect(state).toMatchObject({ phase: "recovering", position: 2, badSegments: [] });
+  });
+
+  it("marks it bad on the second failure and keeps playing good video", () => {
+    const { state, actions } = run(playingAt(2), [appendError(2), appendError(2.5)]);
+    expect(types(actions)).toEqual([
+      "reloadSource",
+      "showError",
+      "dropSegment",
+      "reloadSource",
+      "showError",
+    ]);
+    expect(only(actions, "dropSegment")).toEqual({ type: "dropSegment", segment: ahead });
+    expect(actions.filter((a) => a.type === "reloadSource").at(-1)).toEqual({
+      type: "reloadSource",
+      position: 2.5,
+      autoplay: true,
+    });
+    expect(state).toMatchObject({ position: 2.5, badSegments: [ahead] });
+  });
+
+  it("skips only the bad range when playback reaches it", () => {
+    const marked = run(playingAt(2), [appendError(2), appendError(2)]).state;
+    const before = run(marked, [{ type: "playing" }, { type: "progress", currentTime: 19 }]);
+    expect(types(before.actions)).not.toContain("skipTo");
+    const { state, actions } = run(before.state, [{ type: "progress", currentTime: 19.8 }]);
+    expect(only(actions, "skipTo")).toEqual({ type: "skipTo", position: 24.2, seek: true });
+    expect(only(actions, "showError")).toMatchObject({
+      nextStep: "skipSegment",
+      summary: "Skipped a broken part of the video: 0:20 to 0:24",
+    });
+    expect(state).toMatchObject({ phase: "playing", position: 24.2 });
+    const after = run(state, [{ type: "progress", currentTime: 24.3 }]);
+    expect(after.state.phase).toBe("playing");
+    expect(types(after.actions)).toEqual([]);
+  });
+
+  it("skips with a reload while a reload is still pending", () => {
+    const marked = run(playingAt(2), [appendError(2), appendError(2)]).state;
+    expect(marked.pending).toEqual({ kind: "source" });
+    const { state, actions } = run(marked, [{ type: "progress", currentTime: 21 }]);
+    expect(only(actions, "skipTo")).toEqual({ type: "skipTo", position: 24.2 });
+    expect(state).toMatchObject({ phase: "recovering", pending: { kind: "media" } });
+  });
+
+  it("skips a bad range at the play position to its end, not a fixed length", () => {
+    const start = { contentType: "video", start: 0.2, duration: 4 };
+    const { state, actions } = run(playingAt(0), [appendError(0, start), appendError(0, start)]);
+    expect(types(actions)).toEqual([
+      "reloadSource",
+      "showError",
+      "dropSegment",
+      "skipTo",
+      "showError",
+    ]);
+    expect(only(actions, "skipTo").position).toBeCloseTo(4.2, 6);
+    expect(state.badSegments).toEqual([start]);
+  });
+
+  it("skips when a seek lands inside a bad range", () => {
+    const marked = run(playingAt(2), [appendError(2), appendError(2), { type: "playing" }]).state;
+    const { actions } = run(marked, [
+      { type: "seek", position: 21 },
+      { type: "progress", currentTime: 21 },
+    ]);
+    expect(only(actions, "skipTo").position).toBeCloseTo(24.2, 6);
+  });
+
+  it("does not skip a bad range behind the playhead, offline or while a timer runs", () => {
+    const marked = run(playingAt(2), [appendError(2), appendError(2), { type: "playing" }]).state;
+    expect(types(run(marked, [{ type: "progress", currentTime: 30 }]).actions)).toEqual([]);
+    const offline = run(marked, [{ type: "offline" }]).state;
+    expect(types(run(offline, [{ type: "progress", currentTime: 21 }]).actions)).toEqual([]);
+    const timer = run(marked, [segFail]).state;
+    expect(types(run(timer, [{ type: "progress", currentTime: 21 }]).actions)).toEqual([]);
+  });
+
+  it("counts each segment on its own", () => {
+    const other = { contentType: "video", start: 24.2, duration: 4 };
+    const audio = { contentType: "audio", start: 20.2, duration: 4 };
+    const { state, actions } = run(playingAt(2), [
+      appendError(2),
+      appendError(2, other),
+      appendError(2, audio),
+    ]);
+    expect(types(actions)).not.toContain("dropSegment");
+    expect(state.mediaSpot).toMatchObject({ count: 1, segment: audio });
+  });
+
+  it("keeps one entry per bad range and the give-up limit as a safety net", () => {
+    const config = createConfig({ maxMediaRecoveries: 4 });
+    const { state, actions } = run(
+      playingAt(2),
+      [appendError(2), appendError(2), appendError(2), appendError(2), appendError(2)],
+      config,
+    );
+    expect(state.badSegments).toEqual([ahead]);
+    expect(types(actions).filter((t) => t === "dropSegment")).toHaveLength(3);
+    expect(state.phase).toBe("failed");
+  });
+
+  it("keeps bad ranges after Retry", () => {
+    const marked = run(playingAt(2), [appendError(2), appendError(2)]).state;
+    expect(run(marked, [{ type: "userRetry" }]).state.badSegments).toEqual([ahead]);
+  });
+
+  it("retries more often when configured", () => {
+    const config = createConfig({ segmentRetries: 2 });
+    const { actions } = run(playingAt(2), [appendError(2), appendError(2)], config);
+    expect(types(actions)).toEqual(["reloadSource", "showError", "reloadSource", "showError"]);
+  });
+});

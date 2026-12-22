@@ -39,12 +39,14 @@ export type Pending =
 
 /** One media segment, as far as the adapter knows it. */
 export interface SegmentRef {
-  /** Segment number in the playlist (sequence number). */
-  readonly index: number;
+  /** Segment number in the playlist (sequence number), when known. */
+  readonly index?: number | undefined;
   /** Start time of the segment in seconds. */
   readonly start: number;
   /** Duration of the segment in seconds. */
   readonly duration: number;
+  /** `video` or `audio`, when the adapter knows the failed append (roadmap step 22). */
+  readonly contentType?: string | undefined;
 }
 
 /** Network failure kinds the adapter reports. */
@@ -157,7 +159,14 @@ export type RecoveryAction =
   /** hls.js `swapAudioCodec` followed by `recoverMediaError`. */
   | { readonly type: "swapAudioCodec" }
   /** Seek to `position` to jump over a broken part. */
-  | { readonly type: "skipTo"; readonly position: number }
+  | {
+      readonly type: "skipTo";
+      readonly position: number;
+      /** The engine still streams: a plain seek is enough, no reload. */
+      readonly seek?: boolean | undefined;
+    }
+  /** Never append this segment's range again; the engine feeds no bytes for it. */
+  | { readonly type: "dropSegment"; readonly segment: SegmentRef }
   /** Fetch fresh stream URLs; answer with `linksRefreshed` or `linksRefreshFailed`. */
   | { readonly type: "refreshLinks" }
   /** Show an error: a toast when not fatal, an overlay with Retry when fatal. */
@@ -206,6 +215,10 @@ export interface RecoveryConfig {
   readonly maxMediaRecoveries: number;
   /** Playing this far past an error spot, in seconds, counts as healthy. */
   readonly healthyPlaySec: number;
+  /** Reloads of a known failed segment before it is marked bad. */
+  readonly segmentRetries: number;
+  /** A bad range is skipped once playback is this close to its start, in seconds. */
+  readonly badSegmentLeadSec: number;
 }
 
 /** Media error memory: where errors happen and how often. */
@@ -214,6 +227,8 @@ export interface MediaErrorSpot {
   readonly position: number;
   /** Errors at this spot so far. */
   readonly count: number;
+  /** The failed segment, when known; errors then count per segment. */
+  readonly segment?: SegmentRef | undefined;
 }
 
 /** Full machine state. Treat it as immutable. */
@@ -236,6 +251,8 @@ export interface RecoveryState {
   /** Media recoveries since the last healthy playback. */
   readonly mediaRecoveries: number;
   readonly mediaSpot: MediaErrorSpot | null;
+  /** Segments that failed again after a retry; skipped when playback reaches them. */
+  readonly badSegments: readonly SegmentRef[];
   /** Id for the next `scheduleRetry`; stale timers are ignored. */
   readonly nextTimerId: number;
   /** Phase to return to after `online` when nothing failed. */

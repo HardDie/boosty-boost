@@ -488,6 +488,50 @@ describe("createSession: recovery", () => {
     expect(t.engine.lastLoad?.startTime).toBe(26);
   });
 
+  it("blames the appending segment, not the play position (roadmap step 22)", async () => {
+    const t = setup();
+    await startPlaying(t, 2);
+    const range = { contentType: "video", start: 20.2, end: 24.2 };
+    t.engine.appending = range;
+    const media: EngineError = { category: 3, code: 3016, severity: 2, data: [] };
+    t.engine.emit({ type: "error", error: media });
+    expect(t.engine.lastLoad?.startTime).toBe(2);
+    expect(t.errors.at(-1)?.details.segment).toEqual({
+      contentType: "video",
+      start: 20.2,
+      duration: 4,
+    });
+    t.engine.lastLoad?.resolve();
+    await settle();
+    t.engine.emit({ type: "error", error: { ...media } });
+    expect(t.engine.dropped).toEqual([range]);
+    expect(t.engine.lastLoad?.startTime).toBe(2);
+    t.engine.lastLoad?.resolve();
+    await settle();
+    t.media.advance(2);
+    t.media.advance(10);
+    expect(t.engine.loads).toHaveLength(3);
+    t.media.advance(19.8);
+    // Shaka still streams: a seek, not a reload, and not a viewer seek.
+    expect(t.engine.loads).toHaveLength(3);
+    expect(t.media.currentTime).toBeCloseTo(24.2, 6);
+    t.media.fire("seeked");
+    expect(t.parity.onSeek).not.toHaveBeenCalled();
+    expect(t.session.state()).toMatchObject({ phase: "playing" });
+    expect(t.errors.at(-1)).toMatchObject({
+      nextStep: "skipSegment",
+      summary: "Skipped a broken part of the video: 0:20 to 0:24",
+    });
+  });
+
+  it("blames no segment for non-media errors", async () => {
+    const t = setup();
+    await startPlaying(t, 2);
+    t.engine.appending = { contentType: "video", start: 20.2, end: 24.2 };
+    t.engine.emit({ type: "error", error: { category: 5, code: 5000, severity: 2, data: [] } });
+    expect(t.errors.at(-1)?.details.segment).toBeUndefined();
+  });
+
   it("swaps codecs as a plain reload", async () => {
     const t = setup({ recovery: createConfig({ mediaSteps: ["swapAudioCodec"] }) });
     await startPlaying(t, 20);

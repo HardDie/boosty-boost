@@ -26,6 +26,8 @@ import type {
 
 /** Position changes smaller than this, in seconds, are not progress. */
 const PROGRESS_EPSILON_SEC = 0.001;
+/** Segment starts closer than this, in seconds, are the same segment. */
+const SEGMENT_EPSILON_SEC = 0.05;
 
 type Step = TransitionResult;
 
@@ -52,6 +54,7 @@ export function createInitialState(options: InitialStateOptions = {}): RecoveryS
     linkRefreshes: 0,
     mediaRecoveries: 0,
     mediaSpot: null,
+    badSegments: [],
     nextTimerId: 1,
     resumePhase: "loading",
     needsReload: false,
@@ -225,6 +228,11 @@ function onPause(state: RecoveryState): Step {
 }
 
 function onProgress(state: RecoveryState, ctx: RecoveryContext, currentTime: number): Step {
+  // Checked first: a seek into a bad range moved `position` there already.
+  const bad = state.badSegments.find((segment) => atSegment(currentTime, segment, ctx));
+  if (bad !== undefined && state.phase !== "offline" && state.phase !== "failed" && !busy(state)) {
+    return skipBadSegment(state, ctx, currentTime, bad);
+  }
   if (Math.abs(currentTime - state.position) <= PROGRESS_EPSILON_SEC) {
     return stay(state);
   }
@@ -301,6 +309,106 @@ function skipTarget(
   return state.duration === null ? target : Math.min(target, state.duration);
 }
 
+function sameSegment(a: SegmentRef, b: SegmentRef): boolean {
+  return a.contentType === b.contentType && Math.abs(a.start - b.start) <= SEGMENT_EPSILON_SEC;
+}
+
+/** True when `position` is inside the segment or just before its start. */
+function atSegment(position: number, segment: SegmentRef, ctx: RecoveryContext): boolean {
+  return (
+    position >= segment.start - ctx.config.badSegmentLeadSec &&
+    position < segment.start + segment.duration
+  );
+}
+
+/** Playback reached a bad range: jump to its end (ADR 005, 9.8). */
+function skipBadSegment(
+  state: RecoveryState,
+  ctx: RecoveryContext,
+  position: number,
+  segment: SegmentRef,
+): Step {
+  const target = skipTarget(position, segment, state, ctx);
+  const toast = showError("media", false, "skipSegment", {
+    position: segment.start,
+    segment,
+    skipTo: target,
+  });
+  if (state.phase === "playing" || state.phase === "paused") {
+    // The engine still streams: a seek keeps the phase and the buffer after the range.
+    return {
+      state: { ...state, position: target, lastProgressAt: ctx.now, errorShown: true },
+      actions: [{ type: "skipTo", position: target, seek: true }, toast],
+    };
+  }
+  return {
+    state: {
+      ...state,
+      phase: "recovering",
+      pending: { kind: "media" },
+      position: target,
+      lastProgressAt: ctx.now,
+      errorShown: true,
+    },
+    actions: [{ type: "skipTo", position: target }, toast],
+  };
+}
+
+/**
+ * A fatal append error of a known segment (ADR 005, 9.8).
+ * Retry it with a reload; when it fails again, mark it bad.
+ * A bad range at the play position is skipped at once; one ahead is dropped and skipped later.
+ */
+function onSegmentError(
+  state: RecoveryState,
+  ctx: RecoveryContext,
+  event: Extract<RecoveryEvent, { type: "mediaError" }>,
+  segment: SegmentRef,
+): Step {
+  const { config } = ctx;
+  const spot = state.mediaSpot;
+  const same = spot?.segment !== undefined && sameSegment(spot.segment, segment);
+  const count = same ? spot.count + 1 : 1;
+  const details: ErrorDetails = { position: segment.start, segment, detail: event.detail };
+  const base: RecoveryState = {
+    ...state,
+    phase: "recovering",
+    pending: { kind: "source" },
+    position: event.position,
+    lastProgressAt: ctx.now,
+    mediaRecoveries: state.mediaRecoveries + 1,
+    mediaSpot: { position: same ? spot.position : event.position, count, segment },
+    errorShown: true,
+  };
+  if (count <= config.segmentRetries) {
+    return {
+      state: base,
+      actions: [reload(base), showError("media", false, "recoverMedia", details)],
+    };
+  }
+  const known = state.badSegments.some((bad) => sameSegment(bad, segment));
+  const marked: RecoveryState = {
+    ...base,
+    badSegments: known ? state.badSegments : [...state.badSegments, segment],
+  };
+  const drop: RecoveryAction = { type: "dropSegment", segment };
+  if (atSegment(event.position, segment, ctx)) {
+    const target = skipTarget(event.position, segment, state, ctx);
+    return {
+      state: { ...marked, pending: { kind: "media" }, position: target, mediaSpot: null },
+      actions: [
+        drop,
+        { type: "skipTo", position: target },
+        showError("media", false, "skipSegment", { ...details, skipTo: target }),
+      ],
+    };
+  }
+  return {
+    state: marked,
+    actions: [drop, reload(marked), showError("media", false, "reloadSource", details)],
+  };
+}
+
 function mediaStepAt(steps: readonly MediaStep[], count: number): MediaStep {
   return steps[Math.min(count, steps.length) - 1] ?? "skip";
 }
@@ -331,6 +439,9 @@ function onMediaError(
       attempt: state.mediaRecoveries,
       maxAttempts: config.maxMediaRecoveries,
     });
+  }
+  if (event.segment?.contentType !== undefined) {
+    return onSegmentError(state, ctx, event, event.segment);
   }
   const spot = state.mediaSpot;
   const same =

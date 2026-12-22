@@ -2,7 +2,14 @@
  * Human-readable texts of the recovery machine (ideas 3.5), in English.
  * Pure functions; the machine and the overlay both use them.
  */
-import type { ErrorDetails, ErrorReport, NextStep, Phase, RecoveryEvent } from "./types";
+import type {
+  ErrorDetails,
+  ErrorReport,
+  NextStep,
+  Phase,
+  RecoveryEvent,
+  SegmentRef,
+} from "./types";
 
 /** Formats seconds as `m:ss` or `h:mm:ss`. */
 export function formatTime(seconds: number): string {
@@ -107,6 +114,14 @@ export function describeNextStep(step: NextStep): string {
   return NEXT_STEP_TEXT[step];
 }
 
+/** `video #3 at 0:20 (4 s)`; type and number only when known. */
+function describeSegment(segment: SegmentRef): string {
+  const index = segment.index === undefined ? undefined : `#${String(segment.index)}`;
+  const name = [segment.contentType, index].filter((part) => part !== undefined).join(" ");
+  const at = `at ${formatTime(segment.start)} (${String(segment.duration)} s)`;
+  return name === "" ? at : `${name} ${at}`;
+}
+
 /** Technical detail lines for the overlay and "Copy details". */
 export function formatDetails(report: ErrorReport): string[] {
   const d = report.details;
@@ -118,9 +133,7 @@ export function formatDetails(report: ErrorReport): string[] {
     lines.push(`Host: ${d.host}`);
   }
   if (d.segment !== undefined) {
-    lines.push(
-      `Segment: #${String(d.segment.index)} at ${formatTime(d.segment.start)} (${String(d.segment.duration)} s)`,
-    );
+    lines.push(`Segment: ${describeSegment(d.segment)}`);
   }
   if (d.detail !== undefined) {
     lines.push(`Detail: ${d.detail}`);
@@ -139,8 +152,11 @@ function describeEvent(event: RecoveryEvent): string {
       const fatal = event.fatal ? "fatal" : "non-fatal";
       return `${fatal} network error (${event.kind})${status}`;
     }
-    case "mediaError":
-      return `${event.fatal ? "fatal" : "non-fatal"} media error at ${formatTime(event.position)}`;
+    case "mediaError": {
+      const segment =
+        event.segment === undefined ? "" : `, segment ${describeSegment(event.segment)}`;
+      return `${event.fatal ? "fatal" : "non-fatal"} media error at ${formatTime(event.position)}${segment}`;
+    }
     case "retryTimerFired":
       return `retry timer ${String(event.timerId)} fired`;
     case "linksRefreshFailed":

@@ -156,6 +156,16 @@ Use option 1.
         2. Above 30 fps it joins the height: "720p60 · 1.9 Mbit/s".
         3. At 30 fps or less, or when unknown, it is left out: "720p".
         4. Boosty: 144p–480p are 30 fps, 720p–2160p are 60 fps.
+19. Broken segment ranges (roadmap step 22, ADR 005 item 9.8).
+    1. Source: the response filter's request context, `stream.type` and `segment` times.
+    2. Per content type, the last fetched media segment waits for its append.
+    3. `segmentappended` with the same type and start clears it.
+    4. Shaka appends one segment per type at a time; prefetch is off (4.3).
+    5. A category 3 error blames the oldest waiting segment, else the playhead.
+    6. Waiting segments are forgotten on every load.
+    7. `dropSegment`: the response filter returns empty data for that range.
+    8. Shaka appends nothing for empty data; the hole is skipped later.
+    9. `skipTo` with `seek`: a plain seek, held like a reload, not sent as a viewer seek.
 
 ## Consequences
 
@@ -185,8 +195,14 @@ Use option 1.
    3. After 10 recoveries the player gives up.
    4. Seen in the roadmap step 17 e2e suite; the spec is `test.fixme` until fixed.
    5. A broken fragment at the play position is skipped as planned.
+   6. Resolved in roadmap step 22: errors name the appending segment (item 19).
+   7. The e2e spec passes: playback goes on and skips only 0:20 to 0:24.
+8. A bad range is skipped in every quality until the page reloads.
+   1. A fragment broken in one quality only is skipped in the others too.
+   2. A skip reaches its range up to 1 s early (ADR 005, 9.8.7).
 
 ### Neutral
 
 1. ADR 002 is superseded; its CDN and URL facts still hold.
 2. The ADR 005 machine changed only by the `seek` event (roadmap step 21).
+   1. Roadmap step 22 added segment ranges (ADR 005, item 9.8).

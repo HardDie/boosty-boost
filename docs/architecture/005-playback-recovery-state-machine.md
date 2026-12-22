@@ -67,6 +67,8 @@ Use option 1.
    4. `refreshLinks`.
    5. `showError{summary, kind, fatal, nextStep, details}`, `clearError`.
    6. `log{level, message, from, to}`; it comes first in the list.
+   7. `dropSegment{segment}`: the engine never appends that range again.
+   8. `skipTo{seek?}`: `seek` means the engine still streams; a seek is enough.
 6. Network rules.
    1. Fatal error: attempt + 1, `scheduleRetry`, then `reloadSource`.
    2. Delay: `base * 2^(attempt-1)`, ±jitter, capped.
@@ -92,6 +94,19 @@ Use option 1.
    5. A skip moves at least 0.5 s and stops at the duration.
    6. 10 recoveries without healthy play: `failed`.
    7. Playing 10 s past the spot resets the media memory.
+   8. A `segment` with `contentType` is the failed append (roadmap step 22).
+      1. Errors count per segment, not per spot; the ladder in 9.1 does not apply.
+      2. First failure: `reloadSource` at the play position; the segment is fetched again.
+      3. After `segmentRetries` (1) retries it is bad.
+      4. Bad: `dropSegment`, and it is kept in `badSegments`.
+      5. Bad at the play position: `skipTo` its end at once.
+      6. Bad ahead: `reloadSource` at the play position; good video plays on.
+      7. `progress` inside a bad range, or `badSegmentLeadSec` (1 s) before it, skips to its end.
+      8. That `skipTo` has `seek` while playing or paused; else it is a reload.
+      9. The 1 s lead beats Shaka's own gap jump (0.5 s threshold).
+      10. A viewer seek into a bad range skips it the same way.
+      11. Retry and `online` keep `badSegments`.
+      12. The limit of 10 recoveries still applies.
 10. Offline.
     1. `offline` drops any pending step and shows a toast.
     2. Errors while offline only mark `needsReload`.
@@ -118,6 +133,8 @@ Use option 1.
     4. Send `stallTick` about once a second.
     5. The Shaka adapter is `session.ts`; mapping in ADR 010, items 8 to 10.
     6. Send `seek` with `currentTime` on every viewer `seeking`.
+    7. On a media error, send the appending segment as `segment` (ADR 010, item 19).
+    8. Run `dropSegment` so the engine feeds no bytes for that range.
 15. Texts.
     1. `showError.summary` comes from `messages.summarize`.
     2. Example: "Network lost, retrying in 4 s (attempt 3 of 10)".

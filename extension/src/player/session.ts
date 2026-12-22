@@ -12,6 +12,7 @@ import {
 } from "../storage/settings";
 import { createEmitter } from "./emitter";
 import {
+  ErrorCategory,
   errorDetail,
   isInterruption,
   isUnsupportedSource,
@@ -292,6 +293,17 @@ export function createSession(options: SessionOptions): Session {
       log("warn", `Ignored engine error ${errorDetail(error)}`);
       return;
     }
+    // An append error may come from a segment far ahead: blame it, not the playhead.
+    const range = error.category === ErrorCategory.MEDIA ? engine.appendingSegment?.() : undefined;
+    if (event.type === "mediaError" && range !== undefined) {
+      const segment = {
+        contentType: range.contentType,
+        start: range.start,
+        duration: range.end - range.start,
+      };
+      dispatch({ ...event, segment });
+      return;
+    }
     dispatch(event);
   };
 
@@ -423,9 +435,23 @@ export function createSession(options: SessionOptions): Session {
         loadAt(machine.position, machine.wantsPlay, true);
         break;
       case "skipTo":
+        if (action.seek === true && loadResolved) {
+          // Shaka still streams: seek, held like a reload so it is not the viewer's.
+          holdAt = action.position;
+          media.currentTime = action.position;
+          break;
+        }
         // A reload, not a seek: after a fatal error Shaka stops streaming.
         loadAt(action.position, machine.wantsPlay, true);
         break;
+      case "dropSegment": {
+        // The machine drops only segments the engine named, so the type is known.
+        const { contentType, start, duration } = action.segment;
+        if (contentType !== undefined) {
+          engine.dropSegment?.({ contentType, start, end: start + duration });
+        }
+        break;
+      }
       case "refreshLinks":
         void refreshLinks();
         break;

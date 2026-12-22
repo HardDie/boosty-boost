@@ -140,6 +140,17 @@ describe("formatDetails", () => {
     ]);
   });
 
+  it("names the segment by type when it has no number", () => {
+    const details = { segment: { contentType: "video", start: 20.2, duration: 4 } };
+    expect(formatDetails(report("media", "skipSegment", details))).toContain(
+      "Segment: video at 0:20 (4 s)",
+    );
+    const both = { segment: { contentType: "audio", index: 5, start: 20, duration: 4 } };
+    expect(formatDetails(report("media", "skipSegment", both))).toContain(
+      "Segment: audio #5 at 0:20 (4 s)",
+    );
+  });
+
   it("skips the attempt line without a maximum", () => {
     expect(formatDetails(report("stall", "giveUp", { attempt: 3 }))).not.toContain("Attempt");
   });
@@ -157,6 +168,15 @@ describe("formatLogLine", () => {
     ],
     [{ type: "mediaError", fatal: true, position: 65 }, "fatal media error at 1:05"],
     [{ type: "mediaError", fatal: false, position: 0 }, "non-fatal media error at 0:00"],
+    [
+      {
+        type: "mediaError",
+        fatal: true,
+        position: 2,
+        segment: { contentType: "video", start: 20.2, duration: 4 },
+      },
+      "fatal media error at 0:02, segment video at 0:20 (4 s)",
+    ],
     [{ type: "retryTimerFired", timerId: 7 }, "retry timer 7 fired"],
     [{ type: "linksRefreshFailed", reason: "HTTP 500" }, "link refresh failed: HTTP 500"],
     [{ type: "linksRefreshFailed" }, "link refresh failed"],

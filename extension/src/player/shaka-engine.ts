@@ -2,14 +2,36 @@ import type { ShakaRequestConfig } from "../parity/policy";
 import { isEngineError } from "./errors";
 import { distinctHeights } from "./quality";
 import { rangeToQuery, type RangeRequest } from "./request-filter";
-import type { Engine, EngineEvent, QualityTrack } from "./types";
+import type { Engine, EngineEvent, QualityTrack, SegmentRange } from "./types";
 
 /** A Shaka player event. */
 export interface ShakaEventLike {
   readonly type: string;
   readonly detail?: unknown;
   readonly buffering?: unknown;
+  /** `segmentappended`: segment start, seconds. */
+  readonly start?: unknown;
+  /** `segmentappended`: `video`, `audio` or `text`. */
+  readonly contentType?: unknown;
 }
+
+/** The part of a Shaka `Response` the response filter changes. */
+export interface ShakaResponseLike {
+  data: ArrayBuffer | ArrayBufferView;
+}
+
+/** The part of a Shaka `RequestContext` we read; `segment` is a `SegmentReference`. */
+export interface ShakaRequestContextLike {
+  readonly stream?: { readonly type: string } | null | undefined;
+  readonly segment?:
+    { readonly getStartTime: () => number; readonly getEndTime: () => number } | null | undefined;
+}
+
+type ResponseFilter = (
+  type: number,
+  response: ShakaResponseLike,
+  context?: ShakaRequestContextLike,
+) => void;
 
 /** A Shaka `VideoTrack`. */
 export interface ShakaVideoTrackLike {
@@ -44,6 +66,7 @@ export interface ShakaPlayerLike {
   removeEventListener(type: string, listener: ShakaListener): void;
   getNetworkingEngine(): {
     registerRequestFilter(filter: (type: number, request: RangeRequest) => void): void;
+    registerResponseFilter(filter: ResponseFilter): void;
   } | null;
 }
 
@@ -81,18 +104,66 @@ export function roundFrameRate(frameRate: number | null | undefined): number | u
   return Math.round(frameRate);
 }
 
+/** Segment starts closer than this, seconds, are the same segment. */
+const SAME_START_SEC = 0.05;
+
+function sameRange(a: SegmentRange, contentType: unknown, start: unknown): boolean {
+  return (
+    a.contentType === contentType &&
+    typeof start === "number" &&
+    Math.abs(a.start - start) <= SAME_START_SEC
+  );
+}
+
+/** The media segment of a response, from its request context; none for init segments. */
+function rangeOf(context: ShakaRequestContextLike | undefined): SegmentRange | undefined {
+  const contentType = context?.stream?.type;
+  const segment = context?.segment ?? undefined;
+  if (contentType === undefined || segment === undefined) {
+    return undefined;
+  }
+  return { contentType, start: segment.getStartTime(), end: segment.getEndTime() };
+}
+
 /**
  * Wraps a Shaka player as an {@link Engine} (ADR 010).
  * Applies the request config and the `bytes=` query filter (ADR 009).
+ * Tracks which segment is being appended, to blame append errors on it (ADR 010, item 19).
  */
 export function createShakaEngine(player: ShakaPlayerLike, config: ShakaRequestConfig): Engine {
+  /** Fetched but not appended yet, per content type; Shaka appends one at a time. */
+  const appending = new Map<string, SegmentRange>();
+  const dropped: SegmentRange[] = [];
   player.configure(config);
-  player.getNetworkingEngine()?.registerRequestFilter((_type, request) => {
+  const networking = player.getNetworkingEngine();
+  networking?.registerRequestFilter((_type, request) => {
     rangeToQuery(request);
+  });
+  networking?.registerResponseFilter((_type, response, context) => {
+    const range = rangeOf(context);
+    if (range === undefined) {
+      return;
+    }
+    if (dropped.some((bad) => sameRange(bad, range.contentType, range.start))) {
+      // Shaka appends nothing for empty data; playback skips the hole later.
+      response.data = new ArrayBuffer(0);
+      return;
+    }
+    // Re-inserted, so the map keeps the oldest fetch first.
+    appending.delete(range.contentType);
+    appending.set(range.contentType, range);
+  });
+  player.addEventListener("segmentappended", (event) => {
+    const type = event.contentType;
+    const range = typeof type === "string" ? appending.get(type) : undefined;
+    if (range !== undefined && sameRange(range, type, event.start)) {
+      appending.delete(range.contentType);
+    }
   });
 
   return {
     load: async (url, startTime, mimeType) => {
+      appending.clear();
       await player.load(url, startTime, mimeType);
     },
     destroy: async () => {
@@ -141,6 +212,12 @@ export function createShakaEngine(player: ShakaPlayerLike, config: ShakaRequestC
       };
     },
     buffered: () => player.getBufferedInfo().total.map(({ start, end }) => ({ start, end })),
+    appendingSegment: () => appending.values().next().value,
+    dropSegment: (range) => {
+      if (!dropped.some((bad) => sameRange(bad, range.contentType, range.start))) {
+        dropped.push(range);
+      }
+    },
     subscribe: (listener) => {
       const bound = Object.entries(EVENT_MAP).map(([type, map]): [string, ShakaListener] => [
         type,

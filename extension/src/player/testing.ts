@@ -8,6 +8,7 @@ import type {
   MediaLike,
   NetworkSignals,
   QualityTrack,
+  SegmentRange,
   Unsubscribe,
 } from "./types";
 
@@ -33,6 +34,9 @@ export class FakeEngine implements Engine {
   destroyed = false;
   destroyError: unknown = undefined;
   ranges: BufferedRange[] = [];
+  /** What {@link FakeEngine.appendingSegment} returns. */
+  appending: SegmentRange | undefined = undefined;
+  readonly dropped: SegmentRange[] = [];
   readonly selected: number[] = [];
   readonly rates: number[] = [];
   private readonly listeners = new Set<(event: EngineEvent) => void>();
@@ -90,6 +94,14 @@ export class FakeEngine implements Engine {
 
   buffered(): BufferedRange[] {
     return this.ranges;
+  }
+
+  appendingSegment(): SegmentRange | undefined {
+    return this.appending;
+  }
+
+  dropSegment(range: SegmentRange): void {
+    this.dropped.push(range);
   }
 
   subscribe(listener: (event: EngineEvent) => void): Unsubscribe {

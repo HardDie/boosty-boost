@@ -133,7 +133,7 @@ Rules for every step:
        1. Chrome sends no `timeupdate` when seeking into unbuffered video offline.
        2. Track the seek target in `session.ts` (ADR 010, risk 6).
     2. Download errors use the step 9 toast instead of their own message line.
-22. [ ] **Broken segment far ahead**
+22. [x] **Broken segment far ahead**
     1. Report the time range of the segment whose append failed, not `currentTime`.
     2. Retry that segment once; skip only its range if it fails again.
     3. A bad range ahead is skipped when playback reaches it.

@@ -28,16 +28,20 @@ test.describe("UC-03 skip broken segments", () => {
     await expect(player.overlay()).toBeHidden();
   });
 
-  // Known bug (roadmap step 17 report): an append error of a fragment far
-  // ahead in the buffer is blamed on the play position, so the ladder skips
-  // good video in 6 s steps and gives up after 10 recoveries.
-  test.fixme("a broken segment ahead in the buffer is skipped when reached", async ({
+  // Roadmap step 22: the append error comes up to 60 s early; only that range is skipped.
+  test("a broken segment ahead in the buffer is skipped when reached", async ({
     boosty,
     openPost,
   }) => {
     boosty.fault = corruptAt(20.2);
     const player = await openPost();
     await player.start();
-    await player.playsPast(25, 45_000);
+    const skipped = player.toasts().filter({ hasText: /Skipped a broken part/ });
+    // Good video before the broken part plays; nothing is skipped early.
+    await player.playsPast(15, 30_000);
+    await expect(skipped).toHaveCount(0);
+    await expect(skipped).toHaveText(/0:20 to 0:24/, { timeout: 15_000 });
+    await player.playsPast(25, 15_000);
+    await expect(player.overlay()).toBeHidden();
   });
 });

@@ -46,6 +46,14 @@ export interface EngineStats {
   readonly frameRate?: number;
 }
 
+/** Time range of one media segment, in seconds (roadmap step 22). */
+export interface SegmentRange {
+  /** `video` or `audio`. */
+  readonly contentType: string;
+  readonly start: number;
+  readonly end: number;
+}
+
 /** Engine events the session needs. */
 export type EngineEvent =
   /** Any engine error; streaming errors come only through here. */
@@ -80,6 +88,10 @@ export interface Engine {
   stats(): EngineStats;
   buffered(): BufferedRange[];
   subscribe(listener: (event: EngineEvent) => void): Unsubscribe;
+  /** The oldest segment fetched but not yet appended: the suspect of an append error. */
+  appendingSegment?(): SegmentRange | undefined;
+  /** Feeds no bytes for this range from now on, so it never fails again. */
+  dropSegment?(range: SegmentRange): void;
 }
 
 /** The parts of `HTMLVideoElement` the session uses. */

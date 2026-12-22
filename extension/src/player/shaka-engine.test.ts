@@ -7,6 +7,8 @@ import {
   roundFrameRate,
   type ShakaEventLike,
   type ShakaPlayerLike,
+  type ShakaRequestContextLike,
+  type ShakaResponseLike,
   type ShakaVideoTrackLike,
 } from "./shaka-engine";
 import type { EngineEvent } from "./types";
@@ -22,6 +24,9 @@ class FakeShaka implements ShakaPlayerLike {
     { height: null, width: null, bandwidth: 1, active: false },
   ];
   filter: ((type: number, request: RangeRequest) => void) | undefined;
+  responseFilter:
+    | ((type: number, response: ShakaResponseLike, context?: ShakaRequestContextLike) => void)
+    | undefined;
   readonly listeners = new Map<string, Set<(event: ShakaEventLike) => void>>();
   networking = true;
   readonly load = vi.fn(() => Promise.resolve("loaded"));
@@ -80,6 +85,15 @@ class FakeShaka implements ShakaPlayerLike {
     return {
       registerRequestFilter: (filter: (type: number, request: RangeRequest) => void) => {
         this.filter = filter;
+      },
+      registerResponseFilter: (
+        filter: (
+          type: number,
+          response: ShakaResponseLike,
+          context?: ShakaRequestContextLike,
+        ) => void,
+      ) => {
+        this.responseFilter = filter;
       },
     };
   }
@@ -223,5 +237,70 @@ describe("createShakaEngine", () => {
     off();
     shaka.fire({ type: "stalldetected" });
     expect(events).toHaveLength(8);
+  });
+
+  describe("segment ranges (roadmap step 22)", () => {
+    function context(contentType: string, start: number, end: number): ShakaRequestContextLike {
+      return {
+        stream: { type: contentType },
+        segment: { getStartTime: () => start, getEndTime: () => end },
+      };
+    }
+
+    function respond(shaka: FakeShaka, ctx?: ShakaRequestContextLike): ShakaResponseLike {
+      const response: ShakaResponseLike = { data: new Uint8Array([1, 2, 3]) };
+      shaka.responseFilter?.(1, response, ctx);
+      return response;
+    }
+
+    it("reports the oldest segment whose append has not finished", () => {
+      const shaka = new FakeShaka();
+      const engine = createShakaEngine(shaka, shakaConfig());
+      expect(engine.appendingSegment?.()).toBeUndefined();
+      respond(shaka, context("audio", 16.2, 20.2));
+      respond(shaka, context("video", 20.2, 24.2));
+      expect(engine.appendingSegment?.()).toEqual({ contentType: "audio", start: 16.2, end: 20.2 });
+      shaka.fire({ type: "segmentappended", start: 16.2, contentType: "audio" });
+      expect(engine.appendingSegment?.()).toEqual({ contentType: "video", start: 20.2, end: 24.2 });
+      // Another type or start leaves it; the same start clears it.
+      shaka.fire({ type: "segmentappended", start: 16.2, contentType: "video" });
+      shaka.fire({ type: "segmentappended", start: 20.2, contentType: "audio" });
+      shaka.fire({ type: "segmentappended" });
+      expect(engine.appendingSegment?.()).toEqual({ contentType: "video", start: 20.2, end: 24.2 });
+      shaka.fire({ type: "segmentappended", start: 20.2, contentType: "video" });
+      expect(engine.appendingSegment?.()).toBeUndefined();
+    });
+
+    it("keeps the newest fetch per type and forgets all on load", async () => {
+      const shaka = new FakeShaka();
+      const engine = createShakaEngine(shaka, shakaConfig());
+      respond(shaka, context("video", 0, 4));
+      respond(shaka, context("video", 4, 8));
+      expect(engine.appendingSegment?.()).toEqual({ contentType: "video", start: 4, end: 8 });
+      await engine.load("https://h/dash", 0, "application/dash+xml");
+      expect(engine.appendingSegment?.()).toBeUndefined();
+    });
+
+    it("ignores init segments and responses without context", () => {
+      const shaka = new FakeShaka();
+      const engine = createShakaEngine(shaka, shakaConfig());
+      respond(shaka);
+      respond(shaka, { stream: { type: "video" } });
+      respond(shaka, { segment: { getStartTime: () => 0, getEndTime: () => 4 } });
+      expect(engine.appendingSegment?.()).toBeUndefined();
+    });
+
+    it("replaces a dropped range with no bytes", () => {
+      const shaka = new FakeShaka();
+      const engine = createShakaEngine(shaka, shakaConfig());
+      const range = { contentType: "video", start: 20.2, end: 24.2 };
+      engine.dropSegment?.(range);
+      engine.dropSegment?.(range);
+      const dropped = respond(shaka, context("video", 20.2, 24.2));
+      expect(dropped.data.byteLength).toBe(0);
+      expect(engine.appendingSegment?.()).toBeUndefined();
+      expect(respond(shaka, context("audio", 20.2, 24.2)).data.byteLength).toBe(3);
+      expect(respond(shaka, context("video", 24.2, 28.2)).data.byteLength).toBe(3);
+    });
   });
 });

@@ -16,6 +16,8 @@ export const DEFAULT_CONFIG: RecoveryConfig = {
   minSkipSec: 0.5,
   maxMediaRecoveries: 10,
   healthyPlaySec: 10,
+  segmentRetries: 1,
+  badSegmentLeadSec: 1,
 };
 
 /** Defaults with some values replaced. */

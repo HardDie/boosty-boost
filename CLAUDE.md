@@ -83,9 +83,9 @@ To be filled by the scaffold steps.
 6. `main.go` stays thin; logic lives in `internal/` packages.
 7. Lint config: `helper/.golangci.yml`.
 8. `HELPER_RACE=0` runs tests without `-race` (no cgo, Windows CI).
-8. Packages: `nativemsg`, `config`, `github`, `install`, `update`, `host`, `cli`.
-9. Native messaging protocol: [ADR 007](docs/architecture/007-helper-native-messaging-protocol.md).
-10. Manual debug: `boosty-boost-helper --check [--config <path>]`.
+9. Packages: `nativemsg`, `config`, `github`, `install`, `update`, `host`, `cli`.
+10. Native messaging protocol: [ADR 007](docs/architecture/007-helper-native-messaging-protocol.md).
+11. Manual debug: `boosty-boost-helper --check [--config <path>]`.
 
 ### 4.3 Toolchain (mise)
 

@@ -11,6 +11,26 @@ main {
   padding: 12px;
 }
 
+header#toggle {
+  padding: 12px 12px 8px;
+  border-bottom: 1px solid #ddd;
+}
+
+label.switch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+label.switch input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
 h1 {
   margin: 0 0 8px;
   font-size: 16px;

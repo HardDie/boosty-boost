@@ -1,5 +1,7 @@
 import { defineConfig } from "wxt";
 
+import { TOGGLE_ENABLED_COMMAND, TOGGLE_ENABLED_KEY } from "./src/shared/commands";
+
 // Public half of the signing key. It pins the extension ID:
 // fndjhinjijfmabehhdgnpdclnhblphhm. Never change it (ADR 003).
 const MANIFEST_KEY =
@@ -15,6 +17,13 @@ export default defineConfig({
     description: "Replaces the boosty.to video player with a stable one.",
     key: MANIFEST_KEY,
     permissions: ["storage", "alarms", "downloads"],
+    // On/off shortcut (UC-14); users change it at chrome://extensions/shortcuts.
+    commands: {
+      [TOGGLE_ENABLED_COMMAND]: {
+        suggested_key: { default: TOGGLE_ENABLED_KEY },
+        description: "Turn Boosty Boost on or off on boosty.to",
+      },
+    },
     host_permissions: [
       "https://boosty.to/*",
       "https://api.boosty.to/*",

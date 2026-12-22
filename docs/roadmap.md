@@ -105,7 +105,7 @@ Rules for every step:
     3. Docs and `CLAUDE.md` use `mise run <task>`, not raw commands.
     4. CI installs tools with `jdx/mise-action` and calls the same tasks.
     5. Replaces the global `npm install -g pnpm` from step 2.
-19. [ ] **Quick disable without page reload**
+19. [x] **Quick disable without page reload**
     1. Popup toggle "Enabled on boosty.to", saved in `chrome.storage.local`.
     2. Content scripts react to the change at once.
        1. Off: stop observers, remove our players, restore every original player.

@@ -9,6 +9,8 @@ import {
   SETTINGS_KEY,
   SETTINGS_SCHEMA_VERSION,
   type Settings,
+  settingsFromChange,
+  toggleEnabled,
 } from "./settings";
 
 const custom: Settings = {
@@ -18,6 +20,7 @@ const custom: Settings = {
   muted: true,
   showStats: false,
   useOriginalPlayer: true,
+  enabled: false,
 };
 
 describe("DEFAULT_SETTINGS", () => {
@@ -29,6 +32,7 @@ describe("DEFAULT_SETTINGS", () => {
       muted: false,
       showStats: true,
       useOriginalPlayer: false,
+      enabled: true,
     });
     expect(Object.isFrozen(DEFAULT_SETTINGS)).toBe(true);
   });
@@ -78,6 +82,7 @@ describe("parseSettings", () => {
     ["muted", 1],
     ["showStats", "true"],
     ["useOriginalPlayer", null],
+    ["enabled", "yes"],
   ])("falls back on %s = %j, alone", (key, value) => {
     const parsed = parseSettings({ ...custom, [key]: value });
     expect(parsed).toEqual({ ...custom, [key]: DEFAULT_SETTINGS[key] });
@@ -163,5 +168,37 @@ describe("createSettingsStore", () => {
     expect(await settings.load()).toEqual(DEFAULT_SETTINGS);
     await expect(settings.save({ muted: true })).rejects.toThrow("write");
     await expect(settings.reset()).rejects.toThrow("remove");
+  });
+});
+
+describe("enabled", () => {
+  it("defaults to true for settings stored before the field existed", () => {
+    expect(parseSettings({ schemaVersion: 1, muted: true }).enabled).toBe(true);
+  });
+});
+
+describe("settingsFromChange", () => {
+  it("ignores events without the settings key", () => {
+    expect(settingsFromChange({ other: { newValue: 1 } })).toBeUndefined();
+  });
+
+  it("parses the new value", () => {
+    expect(settingsFromChange({ [SETTINGS_KEY]: { newValue: { enabled: false } } })).toEqual({
+      ...DEFAULT_SETTINGS,
+      enabled: false,
+    });
+  });
+
+  it("gives the defaults when the key was removed", () => {
+    expect(settingsFromChange({ [SETTINGS_KEY]: {} })).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("toggleEnabled", () => {
+  it("flips the stored flag and keeps other fields", async () => {
+    const kv = createMemoryStore({ [SETTINGS_KEY]: { muted: true } });
+    const settings = createSettingsStore(kv);
+    expect(await toggleEnabled(settings)).toMatchObject({ enabled: false, muted: true });
+    expect(await toggleEnabled(settings)).toMatchObject({ enabled: true, muted: true });
   });
 });

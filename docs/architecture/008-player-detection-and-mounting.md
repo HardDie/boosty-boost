@@ -83,6 +83,24 @@ Use option 1.
 8. The placeholder shows the video title and "Loading…" from `fetchPost`.
    1. The real player replaces it in roadmap step 7.
 9. The content script only passes `document`, `window` and `fetch`.
+10. Lifecycle (`lifecycle.ts`) runs the controller only while `enabled` is true.
+    1. It reads settings once, then follows `storage.onChanged`.
+    2. A change event that arrives first wins over the initial read.
+    3. Off calls `stop()`: detector, URL watcher, sweeps and hosts go; originals return.
+    4. On starts a fresh controller.
+    5. Toggling is synchronous and idempotent.
+11. Orphan safety: a lost extension context tears everything down for good.
+    1. A port named `boosty-boost-content` goes to the background.
+    2. On its close, `runtime.id` tells a lost context from an idle worker stop.
+    3. A 1 s poll of `runtime.id` covers the closed-port case.
+    4. Every action checks the context first.
+    5. WXT `ctx.onInvalidated` also calls the teardown.
+    6. The port is not reopened, so the worker can sleep.
+12. Chrome adapter (`chrome-runtime.ts`) guards every `chrome.*` call.
+    1. An invalidated context throws; the page never sees it.
+    2. It reads `runtime.lastError` on disconnect.
+13. Shortcut: manifest `commands.toggle-enabled`, suggested Alt+Shift+B.
+    1. The background flips `enabled`; tabs react through storage.
 
 ## Consequences
 
@@ -99,6 +117,10 @@ Use option 1.
 2. On a post page the VK player may already have buffered some data.
 3. The sweep timer runs every 500 ms per hidden player.
 4. Players in the media gallery modal (`.pswp__item`) are not handled yet.
+5. Chrome does not re-inject content scripts into open tabs.
+   1. After a reload or re-enable in `chrome://extensions`, open tabs stay original.
+   2. A page reload brings our players back.
+6. The orphan poll runs every second per boosty.to tab; it only reads a property.
 
 ### Neutral
 

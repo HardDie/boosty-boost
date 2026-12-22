@@ -39,6 +39,7 @@ boosty-boost/
 3. `extension/` exists since roadmap step 2.
 4. Unit tests sit next to the code as `*.test.ts`.
 5. `helper/` exists since roadmap step 3.
+6. `extension/src/popup/`: popup parts other than updates (the on/off switch).
 
 ## 3. Docs
 

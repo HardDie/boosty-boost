@@ -47,11 +47,13 @@ Use options 1 and 5.
    1. Fields: `playbackRate`, `quality`, `volume`, `muted`.
    2. More fields: `showStats`, `useOriginalPlayer`.
    3. Stored with `schemaVersion: 1`.
+   4. More fields: `enabled` (master switch, UC-14).
 4. Settings defaults.
    1. `playbackRate` 1, range 0.25 to 4.
    2. `quality` `"auto"` or a height in pixels (positive integer).
    3. `volume` 1, range 0 to 1; `muted` false.
    4. `showStats` true; `useOriginalPlayer` false.
+   5. `enabled` true.
 5. Settings validation with valibot, field by field.
    1. A missing or invalid field takes its default alone.
    2. Unknown fields are dropped.
@@ -75,6 +77,15 @@ Use options 1 and 5.
     4. Write errors go to `onError`; playback goes on.
 11. Clock and timers are injected (`Clock`); tests use a fake clock.
 12. Migrations: a new `schemaVersion` adds a step in the parsers.
+13. `enabled` came without a version bump.
+    1. Old settings lack it; the field default `true` applies.
+14. `enabled` and `useOriginalPlayer` are not two global switches.
+    1. `enabled` false: the extension leaves boosty.to untouched.
+    2. `useOriginalPlayer` only matters while `enabled` is true.
+    3. It keeps Boosty's player for new players; other features may still run.
+    4. Only `enabled` is in the popup.
+15. `settingsFromChange()` reads settings from a `storage.onChanged` event.
+16. `toggleEnabled()` flips `enabled`; the keyboard shortcut uses it.
 
 ## Consequences
 

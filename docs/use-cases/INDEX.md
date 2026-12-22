@@ -15,3 +15,4 @@
 | UC-11 | Update with helper                | `extension/src/update`, `helper/` | In progress | [uc-11](update/uc-11-update-with-helper.md) |
 | UC-12 | Update without helper             | `extension/src/update`       | In progress | [uc-12](update/uc-12-update-without-helper.md) |
 | UC-13 | Install the helper                | `helper/install`             | Planned | [uc-13](update/uc-13-install-helper.md) |
+| UC-14 | Quick disable without page reload | `extension/src/page`, `extension/src/popup` | Implemented | [uc-14](player/uc-14-quick-disable.md) |

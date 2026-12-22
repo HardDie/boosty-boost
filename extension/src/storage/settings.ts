@@ -21,6 +21,8 @@ export interface Settings {
   muted: boolean;
   showStats: boolean;
   useOriginalPlayer: boolean;
+  /** Master switch on boosty.to; false leaves the site untouched. */
+  enabled: boolean;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   muted: false,
   showStats: true,
   useOriginalPlayer: false,
+  enabled: true,
 });
 
 const finite = v.pipe(v.number(), v.finite());
@@ -42,6 +45,7 @@ const fieldSchemas: { [K in keyof Settings]: v.GenericSchema<unknown, Settings[K
   muted: v.boolean(),
   showStats: v.boolean(),
   useOriginalPlayer: v.boolean(),
+  enabled: v.boolean(),
 };
 
 const SETTINGS_FIELDS = Object.keys(fieldSchemas) as (keyof Settings)[];
@@ -120,4 +124,27 @@ export function createSettingsStore(store: KeyValueStore): SettingsStore {
       await store.remove(SETTINGS_KEY);
     },
   };
+}
+
+/** One entry of a `storage.onChanged` event. */
+export interface StorageChangeLike {
+  readonly newValue?: unknown;
+}
+
+/**
+ * Reads the new settings from a `storage.onChanged` event.
+ * Returns `undefined` when the event did not touch the settings key.
+ * A removed key gives the defaults.
+ */
+export function settingsFromChange(
+  changes: Readonly<Record<string, StorageChangeLike | undefined>>,
+): Settings | undefined {
+  const change = changes[SETTINGS_KEY];
+  return change === undefined ? undefined : parseSettings(change.newValue);
+}
+
+/** Flips `enabled` and returns the saved settings (keyboard shortcut). */
+export async function toggleEnabled(store: SettingsStore): Promise<Settings> {
+  const current = await store.load();
+  return store.save({ enabled: !current.enabled });
 }

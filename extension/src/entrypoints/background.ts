@@ -1,6 +1,8 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 
+import { CONTENT_PORT_NAME, TOGGLE_ENABLED_COMMAND } from "@/shared/commands";
+import { createChromeLocalStore, createSettingsStore, toggleEnabled } from "@/storage";
 import { createServiceDeps } from "@/update/chrome";
 import { ALARM_NAME, ensureDailyAlarm, restoreBadge, runUpdateCheck } from "@/update/service";
 
@@ -11,6 +13,7 @@ export default defineBackground({
       fetch: (input, init) => fetch(input, init),
       now: () => Date.now(),
     });
+    const settings = createSettingsStore(createChromeLocalStore());
 
     const check = (): void => {
       void runUpdateCheck(deps);
@@ -28,6 +31,17 @@ export default defineBackground({
     browser.alarms.onAlarm.addListener((alarm) => {
       if (alarm.name === ALARM_NAME) {
         check();
+      }
+    });
+    browser.commands.onCommand.addListener((command) => {
+      if (command === TOGGLE_ENABLED_COMMAND) {
+        void toggleEnabled(settings);
+      }
+    });
+    // Content scripts hold a port; its close tells them the extension is gone.
+    browser.runtime.onConnect.addListener((port) => {
+      if (port.name !== CONTENT_PORT_NAME) {
+        port.disconnect();
       }
     });
   },

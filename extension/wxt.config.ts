@@ -14,7 +14,16 @@ export default defineConfig({
     name: "Boosty Boost",
     description: "Replaces the boosty.to video player with a stable one.",
     key: MANIFEST_KEY,
-    permissions: ["storage"],
-    host_permissions: ["https://boosty.to/*", "https://api.boosty.to/*", "https://*.okcdn.ru/*"],
+    permissions: ["storage", "alarms", "downloads"],
+    host_permissions: [
+      "https://boosty.to/*",
+      "https://api.boosty.to/*",
+      "https://*.okcdn.ru/*",
+      // Update checks and release assets (ADR 003).
+      "https://api.github.com/*",
+      "https://github.com/*",
+      "https://objects.githubusercontent.com/*",
+      "https://release-assets.githubusercontent.com/*",
+    ],
   },
 });

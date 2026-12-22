@@ -78,7 +78,7 @@ Rules for every step:
 12. [ ] **Download**
     1. Quality picker using MP4 links.
     2. Fresh links right before download; `chrome.downloads`.
-13. [ ] **Update checker and popup**
+13. [x] **Update checker and popup**
     1. Daily GitHub Releases check; badge.
     2. Popup with version, changelog, "Update" button.
     3. Guided update without the helper.

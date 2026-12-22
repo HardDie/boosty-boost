@@ -77,6 +77,30 @@ Use options 1, 2 and 4.
    1. Tag `vX.Y.Z` triggers GitHub Actions.
    2. Assets: extension zip, helper binaries, SHA-256 checksums.
    3. Version comes from the tag.
+10. Update checker cadence.
+    1. Checks on install and on browser startup.
+    2. Then a `chrome.alarms` alarm every 24 hours.
+    3. "Check now" in the popup runs the same check.
+    4. Last result is cached in `chrome.storage.local`.
+    5. Badge "NEW" while an update is available.
+    6. Tags must be `vX.Y.Z`; prereleases are ignored.
+    7. Asset: `boosty-boost-chrome-X.Y.Z.zip`.
+    8. Checksum: `<zip>.sha256`, else `SHA256SUMS`.
+11. Extension permissions for updates.
+    1. `alarms`: the daily check.
+    2. `downloads`: the guided zip download.
+    3. Host `https://api.github.com/*`: the releases API.
+    4. Host `https://github.com/*`: release download URLs.
+    5. Hosts `objects.githubusercontent.com`, `release-assets.githubusercontent.com`.
+    6. Those are the redirect targets of release assets.
+    7. Asset hosts let the extension fetch checksums later.
+    8. No `tabs` permission: `tabs.create` works without it.
+    9. `chrome://extensions` opens via `tabs.create`, not a link.
+12. Code layout.
+    1. Pure logic in `extension/src/update/`.
+    2. `chrome.ts` adapts `chrome.*` behind small interfaces.
+    3. `HelperClient` picks helper mode or guided mode.
+    4. Until step 15 the helper is always "not available".
 
 ## Consequences
 

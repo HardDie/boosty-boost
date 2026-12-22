@@ -1,7 +1,7 @@
 # UC-10: See available update
 
 **Module:** `extension/src/update`
-**Status:** Planned
+**Status:** In progress
 **Actors:** Extension, user
 **Goal:** The user learns about a new release
 **Preconditions:** Extension installed; internet available
@@ -18,6 +18,8 @@
 
 * **2a. No newer version:** Popup shows "Up to date".
 * **1a. Check fails:** Popup shows the error; next check runs later.
+* **1b. Rate limited:** Popup shows when GitHub allows the next call.
+* **1c. User clicks "Check now":** Popup checks at once.
 
 ## Postconditions
 

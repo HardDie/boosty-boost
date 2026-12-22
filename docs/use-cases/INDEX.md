@@ -11,7 +11,7 @@
 | UC-07 | Change speed and quality          | `extension/src/player`       | Planned | [uc-07](player/uc-07-speed-quality.md) |
 | UC-08 | Switch back to original player    | `extension/src/boosty`       | Planned | [uc-08](player/uc-08-original-player.md) |
 | UC-09 | Download video                    | `extension/src/player`       | Planned | [uc-09](download/uc-09-download-video.md) |
-| UC-10 | See available update              | `extension/src/update`       | Planned | [uc-10](update/uc-10-check-update.md) |
+| UC-10 | See available update              | `extension/src/update`       | In progress | [uc-10](update/uc-10-check-update.md) |
 | UC-11 | Update with helper                | `extension/src/update`, `helper/` | Planned | [uc-11](update/uc-11-update-with-helper.md) |
-| UC-12 | Update without helper             | `extension/src/update`       | Planned | [uc-12](update/uc-12-update-without-helper.md) |
+| UC-12 | Update without helper             | `extension/src/update`       | In progress | [uc-12](update/uc-12-update-without-helper.md) |
 | UC-13 | Install the helper                | `helper/install`             | Planned | [uc-13](update/uc-13-install-helper.md) |

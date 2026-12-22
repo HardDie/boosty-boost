@@ -143,6 +143,8 @@ Rules for every step:
     2. If it does: switch media requests to it after repeated main-host failures.
     3. If it does not: record the finding in ADR 009 and stop.
     4. An e2e spec where the main host fails and the backup works (UC-02 2a).
+    5. Manual "Server: Main / Backup" switch in the player (current video only).
+    6. Auto switch on sustained slow download; one try per video per 10 minutes.
 24. [x] **Same position when switching players**
     1. Back to our player: continue at the original player's position (UC-08 1a).
     2. To the original player: start it at our position, only if simple and robust.

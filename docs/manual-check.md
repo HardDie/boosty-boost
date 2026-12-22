@@ -75,3 +75,21 @@ Test post: https://boosty.to/pixel_devil/posts/26c93455-3a76-4c9a-b0a1-d4dbb3ab2
 1. On a problem, press `d` in the player, then "Copy details".
 2. Check that `sig` and `srcIp` values show as `***`.
 3. Paste the report into a GitHub issue.
+
+## 10. Switching players keeps the position
+
+1. On a post page, play our player to about 1 minute.
+2. Click "Use Boosty player".
+3. Boosty's player is paused at about the same spot.
+   1. If it starts from 0 instead, report it (ADR 008, risk 7).
+4. Seek Boosty's player elsewhere and play it a few seconds.
+5. Click "Use Boosty Boost player"; ours continues at that spot.
+
+## 11. Backup video server
+
+1. The bar under the video shows "Server: Main".
+2. Click it: it shows "Backup"; playback continues at the same spot.
+3. The stats line shows "Backup server"; hover shows the host.
+4. Reload the page: it is back on "Main" (choice is per video).
+5. Slow network: DevTools → Network → throttle to "Slow 4G".
+   1. After about 20 s of red health, a toast says it switched to the backup server.

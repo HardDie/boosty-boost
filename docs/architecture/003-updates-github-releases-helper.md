@@ -59,6 +59,8 @@ Use options 1, 2 and 4.
 4. Fixed extension ID.
    1. A `key` field in the manifest pins the ID.
    2. The helper manifest lists only that ID in `allowed_origins`.
+   3. Extension ID: `fndjhinjijfmabehhdgnpdclnhblphhm`.
+   4. The private key stays with the maintainer, never in the repo.
 5. Helper safety limits.
    1. Downloads only from `github.com/HardDie/boosty-boost` releases.
    2. Writes only inside the extension folder it was installed for.

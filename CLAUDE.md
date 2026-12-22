@@ -35,6 +35,8 @@ boosty-boost/
 
 1. `extension/` and `helper/` do not exist yet.
 2. Roadmap steps 2 and 3 create them.
+3. `extension/` exists since roadmap step 2.
+4. Unit tests sit next to the code as `*.test.ts`.
 
 ## 3. Docs
 
@@ -54,12 +56,19 @@ To be filled by the scaffold steps.
 
 ### 4.1 Extension (`extension/`)
 
-1. Install: to be filled by roadmap step 2.
-2. Dev: to be filled by roadmap step 2.
-3. Lint: to be filled by roadmap step 2.
-4. Typecheck: to be filled by roadmap step 2.
-5. Unit tests: to be filled by roadmap step 2.
-6. Build: to be filled by roadmap step 2.
+1. Install: `cd extension && pnpm install` (pnpm via `npm install -g pnpm`).
+2. Dev: `pnpm dev` (Chrome with hot reload).
+3. Lint: `pnpm lint` (zero warnings); format: `pnpm format`.
+4. Typecheck: `pnpm typecheck`.
+5. Unit tests: `pnpm test`; coverage: `pnpm test:coverage`.
+6. Build: `pnpm build` to `.output/chrome-mv3/`; zip: `pnpm zip`.
+
+7. All gates: `pnpm check` (typecheck, lint, format, coverage).
+8. Coverage thresholds: 90% on `src/**`, entrypoints excluded.
+9. Fixed extension ID: `fndjhinjijfmabehhdgnpdclnhblphhm`.
+   1. Pinned by the manifest `key` in `wxt.config.ts`.
+   2. The private key is never committed.
+10. WXT auto-imports are off; import WXT helpers explicitly.
 
 ### 4.2 Helper (`helper/`)
 

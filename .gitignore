@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+.output/
+.wxt/
+dist/
+*.zip
+
+# Tests
+coverage/
+
+# Secrets: the extension signing key never enters the repo
+*.pem
+*.key
+.env
+.env.*
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+.vscode/

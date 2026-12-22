@@ -31,7 +31,7 @@ Rules for every step:
       2. hls.js as the playback engine, MP4 fallback.
       3. Updates through GitHub Releases and a Go native-messaging helper.
    4. `docs/use-cases/INDEX.md` with planned use cases.
-2. [ ] **Extension scaffold**
+2. [x] **Extension scaffold**
    1. `extension/`: pnpm, WXT, Chrome MV3.
    2. Strict `tsconfig`, ESLint `strictTypeChecked`, Prettier.
    3. Vitest with jsdom and coverage thresholds.

@@ -1,0 +1,20 @@
+import { defineConfig } from "wxt";
+
+// Public half of the signing key. It pins the extension ID:
+// fndjhinjijfmabehhdgnpdclnhblphhm. Never change it (ADR 003).
+const MANIFEST_KEY =
+  "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtWJtr0uhR8S8P6izLPpTRsMU4ZzkExMI+M8uZzgX2sxb/WQoWMd+pzTw/vAmAuzFdywx3sFm+7wlHzFEntMTGbBCU+xNU+8lzPGwoNOmTz3MISxR7uTGbxVQDUaxJidQgoLIh1UKFQyejlsKBG0OwDNHSDgL7YuO2QYNc5giLaslovjdwPQEjp4xoGIwsjNNPooWYNU61+nCO3/bvZsmB1KAnrfELhdnFb4304oL9Aj5iIBeEEDctM6l6Q7srl3aQjAGpcy3G7/KAlTj/p3+L8KO6jCbAp35md7gkAYZsecVuyDwVPFsCDHvI5uC9LDjONvoOZ4c3l47VnyxLFxvdwIDAQAB";
+
+export default defineConfig({
+  srcDir: "src",
+  // Explicit imports only; no auto-import globals.
+  imports: false,
+  manifestVersion: 3,
+  manifest: {
+    name: "Boosty Boost",
+    description: "Replaces the boosty.to video player with a stable one.",
+    key: MANIFEST_KEY,
+    permissions: ["storage"],
+    host_permissions: ["https://boosty.to/*", "https://api.boosty.to/*", "https://*.okcdn.ru/*"],
+  },
+});

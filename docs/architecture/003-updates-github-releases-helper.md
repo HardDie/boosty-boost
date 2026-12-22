@@ -110,17 +110,25 @@ Use options 1, 2 and 4.
     7. Asset hosts let the extension fetch checksums later.
     8. No `tabs` permission: `tabs.create` works without it.
     9. `chrome://extensions` opens via `tabs.create`, not a link.
+    10. `nativeMessaging`: the update helper.
 12. Code layout.
     1. Pure logic in `extension/src/update/`.
     2. `chrome.ts` adapts `chrome.*` behind small interfaces.
     3. `HelperClient` picks helper mode or guided mode.
-    4. Until step 15 the helper is always "not available".
+    4. `native.ts` talks to the helper; `relay.ts` runs updates in the background.
 13. Helper protocol and install rules: [ADR 007](007-helper-native-messaging-protocol.md).
     1. Extension zip asset: `boosty-boost-chrome-<version>.zip`.
     2. Checksum asset: `SHA256SUMS`.
     3. Only the latest release is installed.
     4. The new manifest `key` must match the installed one.
     5. Backup folder: `<dir>.bak`; exactly one is kept.
+14. Helper install (roadmap step 15).
+    1. Native host name: `com.harddie.boosty_boost`.
+    2. Windows install dir: `%LOCALAPPDATA%\BoostyBoost\`.
+    3. macOS install dir: `~/Library/Application Support/BoostyBoost/`.
+    4. Linux install dir: `${XDG_DATA_HOME:-~/.local/share}/boosty-boost/`.
+    5. Default extension folder: `extension` inside the install dir.
+    6. Details: [ADR 007](007-helper-native-messaging-protocol.md), items 11–13.
 
 ## Consequences
 

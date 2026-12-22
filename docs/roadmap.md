@@ -88,7 +88,7 @@ Rules for every step:
     1. Native messaging protocol.
     2. GitHub release download, SHA-256 check.
     3. Atomic folder swap with rollback.
-15. [ ] **Helper install and one-click update**
+15. [x] **Helper install and one-click update**
     1. `install.ps1` (Windows) and `install.sh` (macOS, Linux).
     2. Native messaging host registration per OS.
     3. Extension calls the helper, then `chrome.runtime.reload()`.

@@ -27,6 +27,9 @@
 * **5c. Unsafe zip entry:** Helper stops with `bad_package`.
 * **5d. Rollback fails:** Helper answers `rollback_failed` with the backup path.
 * **2b. Helper config missing:** Helper answers `config`; error shown.
+* **3b. Progress:** Popup shows download %, then "Verifying checksum…", then "Installing…".
+* **3c. Popup closed mid-update:** The background worker keeps the update going and reloads.
+* **2c. Helper silent for 5 s:** Popup shows the helper as unavailable; guided mode stays.
 
 ## Postconditions
 

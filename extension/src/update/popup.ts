@@ -1,6 +1,6 @@
 import type { UpdateCheckResult } from "./check";
 import { REPO, RELEASES_PAGE_URL } from "./github";
-import type { HelperClient } from "./helper";
+import type { HelperClient, HelperProgress, HelperStatus } from "./helper";
 
 export const EXTENSIONS_PAGE_URL = "chrome://extensions";
 export const HELPER_DOCS_URL = `https://github.com/${REPO}#update-helper`;
@@ -14,8 +14,6 @@ export interface PopupDeps {
   readonly download: (url: string) => Promise<void>;
   /** Opens a tab (`chrome.tabs.create`); works for `chrome://` pages too. */
   readonly openTab: (url: string) => Promise<void>;
-  /** Reloads the extension after a helper update. */
-  readonly reload: () => void;
   readonly formatTime?: (ms: number) => string;
 }
 
@@ -24,17 +22,49 @@ type Phase =
   | { readonly kind: "checking" }
   | { readonly kind: "downloading" }
   | { readonly kind: "downloaded" }
-  | { readonly kind: "updating" }
+  | { readonly kind: "updating"; readonly progress?: HelperProgress }
+  | { readonly kind: "updated"; readonly version: string }
   | { readonly kind: "failed"; readonly message: string };
 
 interface State {
   result: UpdateCheckResult | undefined;
   phase: Phase;
-  helperAvailable: boolean;
+  helper: HelperStatus;
 }
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function helperStatusText(status: HelperStatus): string {
+  switch (status.kind) {
+    case "available":
+      return `Update helper: v${status.version}`;
+    case "not-installed":
+      return "Update helper: not installed";
+    case "config":
+      return `Update helper: config error: ${status.message}`;
+    case "error":
+      return `Update helper: ${status.message}`;
+  }
+}
+
+function progressText(progress: HelperProgress | undefined): string {
+  if (progress === undefined) {
+    return "Updating with the helper…";
+  }
+  switch (progress.stage) {
+    case "downloading":
+      if (progress.total > 0) {
+        const percent = Math.min(100, Math.floor((progress.received / progress.total) * 100));
+        return `Downloading… ${String(percent)}%`;
+      }
+      return `Downloading… ${(progress.received / 1048576).toFixed(1)} MB`;
+    case "verifying":
+      return "Verifying checksum…";
+    case "installing":
+      return "Installing…";
+  }
 }
 
 function defaultFormatTime(ms: number): string {
@@ -45,7 +75,12 @@ function defaultFormatTime(ms: number): string {
 export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<void> {
   const doc = root.ownerDocument;
   const formatTime = deps.formatTime ?? defaultFormatTime;
-  const state: State = { result: undefined, phase: { kind: "idle" }, helperAvailable: false };
+  const state: State = {
+    result: undefined,
+    phase: { kind: "idle" },
+    helper: { kind: "not-installed" },
+  };
+  const helperAvailable = (): boolean => state.helper.kind === "available";
 
   function el<K extends keyof HTMLElementTagNameMap>(
     tag: K,
@@ -65,7 +100,8 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
 
   function button(id: string, label: string, onClick: () => void): HTMLButtonElement {
     const node = el("button", { type: "button", id }, label);
-    node.disabled = state.phase.kind === "checking" || state.phase.kind === "updating";
+    const kind = state.phase.kind;
+    node.disabled = kind === "checking" || kind === "updating" || kind === "updated";
     node.addEventListener("click", onClick);
     return node;
   }
@@ -121,6 +157,7 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
       el("h1", {}, "Boosty Boost"),
       el("p", { id: "installed" }, `Installed: v${deps.currentVersion}`),
       el("p", { id: "status", class: result?.status ?? "none" }, statusText(result)),
+      el("p", { id: "helper-status", class: "hint" }, helperStatusText(state.helper)),
     ];
     if (result !== undefined) {
       nodes.push(
@@ -150,13 +187,16 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
       if (phase.kind === "downloaded" || phase.kind === "downloading") {
         nodes.push(guidedSteps());
       }
-      if (!state.helperAvailable) {
+      if (!helperAvailable()) {
         nodes.push(helperHint());
       }
     }
 
     if (phase.kind === "updating") {
-      nodes.push(el("p", { id: "phase" }, "Updating with the helper…"));
+      nodes.push(el("p", { id: "phase" }, progressText(phase.progress)));
+    }
+    if (phase.kind === "updated") {
+      nodes.push(el("p", { id: "phase" }, `Updated to v${phase.version}. Reloading…`));
     }
     if (phase.kind === "failed") {
       nodes.push(el("p", { id: "phase", class: "error" }, phase.message));
@@ -189,19 +229,17 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     result: Extract<UpdateCheckResult, { status: "available" }>,
     assetUrl: string,
   ): Promise<void> {
-    if (state.helperAvailable) {
+    if (helperAvailable()) {
       state.phase = { kind: "updating" };
       render();
-      const reply = await deps.helper.requestUpdate({
-        version: result.latest,
-        assetUrl,
-        ...(result.checksumUrl === undefined ? {} : { checksumUrl: result.checksumUrl }),
+      // The background worker reloads the extension after `done`.
+      const reply = await deps.helper.requestUpdate(result.latest, (progress) => {
+        state.phase = { kind: "updating", progress };
+        render();
       });
-      if (reply.ok) {
-        deps.reload();
-        return;
-      }
-      state.phase = { kind: "failed", message: `Helper update failed: ${reply.message}` };
+      state.phase = reply.ok
+        ? { kind: "updated", version: reply.version }
+        : { kind: "failed", message: `Helper update failed: ${reply.message} [${reply.code}]` };
       render();
       return;
     }
@@ -217,11 +255,13 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     render();
   }
 
-  const [cached, helperAvailable] = await Promise.all([
+  const [cached, helper] = await Promise.all([
     deps.loadCached(),
-    deps.helper.isHelperAvailable().catch(() => false),
+    deps.helper
+      .status()
+      .catch((error: unknown): HelperStatus => ({ kind: "error", message: errorMessage(error) })),
   ]);
-  state.helperAvailable = helperAvailable;
+  state.helper = helper;
   // A cache from an older installed version is stale after a manual update.
   state.result = cached?.current === deps.currentVersion ? cached : undefined;
   render();

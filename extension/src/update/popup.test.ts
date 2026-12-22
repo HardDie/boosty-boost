@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UpdateCheckResult } from "./check";
 import { RELEASES_PAGE_URL } from "./github";
-import { unavailableHelper, type HelperClient } from "./helper";
+import {
+  unavailableHelper,
+  type HelperClient,
+  type HelperProgress,
+  type HelperStatus,
+  type HelperUpdateResult,
+  type ProgressListener,
+} from "./helper";
 import { EXTENSIONS_PAGE_URL, HELPER_DOCS_URL, mountPopup, type PopupDeps } from "./popup";
 
 const available = {
@@ -38,7 +45,6 @@ function makeDeps(overrides: Partial<PopupDeps> = {}) {
     helper: unavailableHelper,
     download: vi.fn(() => Promise.resolve()),
     openTab: vi.fn(() => Promise.resolve()),
-    reload: vi.fn(),
     ...overrides,
   };
   return deps;
@@ -163,57 +169,114 @@ describe("mountPopup", () => {
   });
 
   describe("helper mode", () => {
-    function helper(result: { ok: true } | { ok: false; message: string }) {
-      return {
-        isHelperAvailable: () => Promise.resolve(true),
-        requestUpdate: vi.fn(() => Promise.resolve(result)),
+    const pong: HelperStatus = {
+      kind: "available",
+      version: "0.2.0",
+      installedVersion: "1.0.0",
+      extensionDir: "C:\\ext",
+    };
+
+    function helper(result: HelperUpdateResult) {
+      let listener: ProgressListener = () => undefined;
+      let finish: (r: HelperUpdateResult) => void = () => undefined;
+      const client = {
+        status: () => Promise.resolve(pong),
+        requestUpdate: vi.fn(
+          (_version: string, onProgress: ProgressListener) =>
+            new Promise<HelperUpdateResult>((resolve) => {
+              listener = onProgress;
+              finish = resolve;
+            }),
+        ),
       } satisfies HelperClient;
+      return {
+        client,
+        progress: (p: HelperProgress) => {
+          listener(p);
+        },
+        finish: () => {
+          finish(result);
+        },
+      };
     }
 
-    it("updates in one click and reloads", async () => {
-      const h = helper({ ok: true });
-      const deps = makeDeps({ helper: h });
+    it("updates in one click and shows progress", async () => {
+      const h = helper({ ok: true, version: "1.1.0" });
+      const deps = makeDeps({ helper: h.client });
       await mountPopup(root, deps);
+      expect(text("helper-status")).toBe("Update helper: v0.2.0");
       expect(byId("helper-hint")).toBeNull();
       click("update");
       expect(text("phase")).toBe("Updating with the helper…");
+      expect(h.client.requestUpdate).toHaveBeenCalledWith("1.1.0", expect.any(Function));
+      h.progress({ stage: "downloading", received: 0, total: 0 });
+      expect(text("phase")).toBe("Downloading… 0.0 MB");
+      h.progress({ stage: "downloading", received: 3145728, total: 0 });
+      expect(text("phase")).toBe("Downloading… 3.0 MB");
+      h.progress({ stage: "downloading", received: 42, total: 100 });
+      expect(text("phase")).toBe("Downloading… 42%");
+      h.progress({ stage: "downloading", received: 200, total: 100 });
+      expect(text("phase")).toBe("Downloading… 100%");
+      h.progress({ stage: "verifying" });
+      expect(text("phase")).toBe("Verifying checksum…");
+      h.progress({ stage: "installing" });
+      expect(text("phase")).toBe("Installing…");
+      expect((byId("update") as HTMLButtonElement).disabled).toBe(true);
+      h.finish();
       await flush();
-      expect(h.requestUpdate).toHaveBeenCalledWith({
-        version: "1.1.0",
-        assetUrl: "https://github.com/dl/boosty-boost-chrome-1.1.0.zip",
-        checksumUrl: "https://github.com/dl/SHA256SUMS",
-      });
-      expect(deps.reload).toHaveBeenCalledOnce();
+      expect(text("phase")).toBe("Updated to v1.1.0. Reloading…");
+      expect((byId("check-now") as HTMLButtonElement).disabled).toBe(true);
       expect(deps.download).not.toHaveBeenCalled();
     });
 
-    it("shows helper errors", async () => {
-      const h = helper({ ok: false, message: "checksum mismatch" });
-      const withoutChecksum: UpdateCheckResult = {
-        status: "available",
-        current: "1.0.0",
-        latest: "1.1.0",
-        changelog: "",
-        releaseUrl: available.releaseUrl,
-        assetUrl: available.assetUrl,
-        checkedAt: 0,
-      };
-      const deps = makeDeps({ helper: h, loadCached: () => Promise.resolve(withoutChecksum) });
+    it("shows helper errors with their code", async () => {
+      const h = helper({ ok: false, code: "checksum", message: "checksum mismatch" });
+      const deps = makeDeps({ helper: h.client });
       await mountPopup(root, deps);
       click("update");
+      h.finish();
       await flush();
-      expect(h.requestUpdate).toHaveBeenCalledWith(
-        expect.not.objectContaining({ checksumUrl: expect.anything() as unknown }),
-      );
-      expect(text("phase")).toBe("Helper update failed: checksum mismatch");
-      expect(deps.reload).not.toHaveBeenCalled();
+      expect(text("phase")).toBe("Helper update failed: checksum mismatch [checksum]");
+      expect(deps.download).not.toHaveBeenCalled();
+    });
+
+    it("shows a config error and falls back to guided mode", async () => {
+      const deps = makeDeps({
+        helper: {
+          ...unavailableHelper,
+          status: () => Promise.resolve({ kind: "config", message: "no config file" }),
+        },
+      });
+      await mountPopup(root, deps);
+      expect(text("helper-status")).toBe("Update helper: config error: no config file");
+      expect(byId("helper-hint")).not.toBeNull();
+      click("update");
+      await flush();
+      expect(deps.download).toHaveBeenCalledWith(available.assetUrl);
+    });
+
+    it("shows other helper errors", async () => {
+      const deps = makeDeps({
+        helper: {
+          ...unavailableHelper,
+          status: () => Promise.resolve({ kind: "error", message: "Native host has exited." }),
+        },
+      });
+      await mountPopup(root, deps);
+      expect(text("helper-status")).toBe("Update helper: Native host has exited.");
+    });
+
+    it("shows not installed", async () => {
+      await mountPopup(root, makeDeps());
+      expect(text("helper-status")).toBe("Update helper: not installed");
     });
 
     it("falls back to guided mode when the probe throws", async () => {
       const deps = makeDeps({
-        helper: { ...unavailableHelper, isHelperAvailable: () => Promise.reject(new Error("x")) },
+        helper: { ...unavailableHelper, status: () => Promise.reject(new Error("x")) },
       });
       await mountPopup(root, deps);
+      expect(text("helper-status")).toBe("Update helper: x");
       expect(byId("helper-hint")).not.toBeNull();
     });
   });

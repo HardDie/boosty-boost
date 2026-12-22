@@ -16,7 +16,7 @@ export default defineConfig({
     name: "Boosty Boost",
     description: "Replaces the boosty.to video player with a stable one.",
     key: MANIFEST_KEY,
-    permissions: ["storage", "alarms", "downloads"],
+    permissions: ["storage", "alarms", "downloads", "nativeMessaging"],
     // On/off shortcut (UC-14); users change it at chrome://extensions/shortcuts.
     commands: {
       [TOGGLE_ENABLED_COMMAND]: {

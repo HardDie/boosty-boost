@@ -43,3 +43,45 @@ export function memoryArea(initial: Record<string, unknown> = {}): KeyValueArea 
     },
   };
 }
+
+/** A fake native or runtime port; tests drive both ends. */
+export class FakePort {
+  readonly posted: object[] = [];
+  disconnected = false;
+  private readonly messageListeners: ((message: unknown) => void)[] = [];
+  private readonly disconnectListeners: ((error: string | undefined) => void)[] = [];
+
+  postMessage(message: object): void {
+    if (this.disconnected) {
+      throw new Error("Attempting to use a disconnected port object");
+    }
+    this.posted.push(message);
+  }
+
+  onMessage(listener: (message: unknown) => void): void {
+    this.messageListeners.push(listener);
+  }
+
+  onDisconnect(listener: (error: string | undefined) => void): void {
+    this.disconnectListeners.push(listener);
+  }
+
+  disconnect(): void {
+    this.disconnected = true;
+  }
+
+  /** Delivers a message from the other end. */
+  reply(message: unknown): void {
+    for (const listener of this.messageListeners) {
+      listener(message);
+    }
+  }
+
+  /** Closes the port from the other end. */
+  drop(error?: string): void {
+    this.disconnected = true;
+    for (const listener of this.disconnectListeners) {
+      listener(error);
+    }
+  }
+}

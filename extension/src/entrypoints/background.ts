@@ -3,7 +3,8 @@ import { defineBackground } from "wxt/utils/define-background";
 
 import { CONTENT_PORT_NAME, TOGGLE_ENABLED_COMMAND } from "@/shared/commands";
 import { createChromeLocalStore, createSettingsStore, toggleEnabled } from "@/storage";
-import { createServiceDeps } from "@/update/chrome";
+import { createServiceDeps, listenForHelperUpdates } from "@/update/chrome";
+import { UPDATE_PORT_NAME } from "@/update/relay";
 import { ALARM_NAME, ensureDailyAlarm, restoreBadge, runUpdateCheck } from "@/update/service";
 
 export default defineBackground({
@@ -20,6 +21,7 @@ export default defineBackground({
     };
 
     // Listeners are registered synchronously so the worker wakes for them.
+    listenForHelperUpdates(browser.runtime);
     browser.runtime.onInstalled.addListener(() => {
       check();
       void ensureDailyAlarm(browser.alarms);
@@ -39,8 +41,9 @@ export default defineBackground({
       }
     });
     // Content scripts hold a port; its close tells them the extension is gone.
+    // The popup's helper-update port is handled by listenForHelperUpdates.
     browser.runtime.onConnect.addListener((port) => {
-      if (port.name !== CONTENT_PORT_NAME) {
+      if (port.name !== CONTENT_PORT_NAME && port.name !== UPDATE_PORT_NAME) {
         port.disconnect();
       }
     });

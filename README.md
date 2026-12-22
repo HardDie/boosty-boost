@@ -20,3 +20,30 @@ In development. Nothing to install yet.
 
 To be written. Builds will be published on the
 [Releases](https://github.com/HardDie/boosty-boost/releases) page.
+
+## Update helper
+
+The optional update helper makes the popup's "Update" button a one-click update.
+It runs per user; no admin rights. It only downloads releases of this repository.
+
+Windows (PowerShell or `cmd`):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/HardDie/boosty-boost/main/helper/install/install.ps1)))"
+```
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/HardDie/boosty-boost/main/helper/install/install.sh | sh
+```
+
+- The default extension folder is `%LOCALAPPDATA%\BoostyBoost\extension` (Windows),
+  `~/Library/Application Support/BoostyBoost/extension` (macOS) or `~/.local/share/boosty-boost/extension` (Linux).
+- If that folder is empty, the script unpacks the extension there.
+  Then open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick that folder.
+- Another folder: add `-ExtensionDir <path>` (Windows) or `--extension-dir <path>` (macOS, Linux).
+- Uninstall: add `-Uninstall` or `--uninstall`.
+
+To pass options on Windows, put them after the closing `)))` inside the quotes.
+For macOS and Linux, use `| sh -s -- --extension-dir <path>`.

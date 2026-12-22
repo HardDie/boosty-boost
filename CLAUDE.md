@@ -88,6 +88,11 @@ To be filled by the scaffold steps.
 9. Packages: `nativemsg`, `config`, `github`, `install`, `update`, `host`, `cli`.
 10. Native messaging protocol: [ADR 007](docs/architecture/007-helper-native-messaging-protocol.md).
 11. Manual debug: `boosty-boost-helper --check [--config <path>]`.
+12. Installers: `helper/install/install.ps1` (Windows), `install.sh` (macOS, Linux).
+13. Lint installers: `mise run helper:lint:scripts` (shellcheck, PSScriptAnalyzer); part of `helper:check`.
+14. PSScriptAnalyzer is pinned in `helper/install/lint.ps1`; settings in `PSScriptAnalyzerSettings.psd1`.
+15. Installer test URLs: `BOOSTY_BOOST_API_URL`, `BOOSTY_BOOST_DOWNLOAD_URL`.
+16. Native host name: `com.harddie.boosty_boost`.
 
 ### 4.3 Toolchain (mise)
 
@@ -100,6 +105,7 @@ To be filled by the scaffold steps.
 7. CI (roadmap step 4) uses `jdx/mise-action` and the same tasks.
 8. Do not install pnpm globally; mise provides it.
 9. `mise run ci:lint` checks workflows with actionlint; part of `check`.
+10. `mise.toml` also pins shellcheck and PowerShell (`pwsh`) for installer lint.
 
 ### 4.4 CI
 

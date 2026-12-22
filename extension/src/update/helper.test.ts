@@ -3,13 +3,15 @@ import { describe, expect, it } from "vitest";
 import { unavailableHelper } from "./helper";
 
 describe("unavailableHelper", () => {
-  it("is never available", async () => {
-    await expect(unavailableHelper.isHelperAvailable()).resolves.toBe(false);
+  it("is never installed", async () => {
+    await expect(unavailableHelper.status()).resolves.toEqual({ kind: "not-installed" });
   });
 
   it("refuses updates", async () => {
-    await expect(
-      unavailableHelper.requestUpdate({ version: "1.0.0", assetUrl: "https://github.com/x.zip" }),
-    ).resolves.toEqual({ ok: false, message: "The update helper is not installed." });
+    await expect(unavailableHelper.requestUpdate("1.0.0", () => undefined)).resolves.toEqual({
+      ok: false,
+      code: "not_installed",
+      message: "The update helper is not installed.",
+    });
   });
 });

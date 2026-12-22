@@ -160,6 +160,11 @@ Use option 1.
    6. Engine retries: `retryParameters.maxAttempts` 3 for media, 2 for the manifest.
    7. Byte ranges: `Range` becomes the `bytes=A-B` query param, as the original sends.
    8. The retry budget of 6.3 holds: 3 attempts per machine attempt.
+8. Downloads (roadmap step 12, UC-09).
+   1. Only on a viewer's click; never in the background.
+   2. One post API call for fresh links, then one full-file MP4 request.
+   3. The browser fetches the file (`chrome.downloads`); we add no Range splitting.
+   4. No pings are sent for downloads.
 
 ## Consequences
 

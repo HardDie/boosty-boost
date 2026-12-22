@@ -1,7 +1,7 @@
 # UC-09: Download video
 
 **Module:** `extension/src/player`
-**Status:** Planned
+**Status:** Implemented
 **Actors:** Viewer
 **Goal:** The viewer saves the video file in a chosen quality
 **Preconditions:** Video is open in our player
@@ -14,11 +14,17 @@
 4. Extension fetches fresh links from the post API.
 5. Extension saves the file with `chrome.downloads`.
 6. File is named after the post title.
+7. File name: `<title> [<quality>].mp4`, cleaned for Windows.
+8. A short "Download started" message shows near the button.
 
 ## Alternative scenarios and errors
 
 * **4a. Fresh links fail:** Error message with details; no download starts.
 * **5a. Download fails:** Browser shows the failure in its downloads list.
+* **2a. No MP4 files in the post data:** No download button.
+* **3a. Quality missing in the fresh data:** Error message; no download starts.
+* **5b. Background refuses the request:** Error message near the button.
+  * Link host is not `*.okcdn.ru`, or the file name is unsafe.
 
 ## Postconditions
 

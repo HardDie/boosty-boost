@@ -5,6 +5,7 @@ import { startPage } from "@/page";
 import { createChromeContentRuntime } from "@/page/chrome-runtime";
 import { startContentLifecycle } from "@/page/lifecycle";
 import { createParityClient, readAccessToken, readClientId } from "@/parity";
+import { createRuntimeDownloader } from "@/player/download";
 import { createPlayerRenderer } from "@/player/mount-player";
 import { windowNetwork } from "@/player/network";
 import { shakaEngineFactory } from "@/player/shaka";
@@ -48,6 +49,7 @@ export default defineContentScript({
             },
             positions,
             network: windowNetwork(window),
+            download: createRuntimeDownloader(() => browser.runtime),
             parity: (video) =>
               createParityClient(
                 video,

@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 
+import { listenForDownloads } from "@/download/background";
 import { CONTENT_PORT_NAME, TOGGLE_ENABLED_COMMAND } from "@/shared/commands";
 import { createChromeLocalStore, createSettingsStore, toggleEnabled } from "@/storage";
 import { createServiceDeps, listenForHelperUpdates } from "@/update/chrome";
@@ -22,6 +23,7 @@ export default defineBackground({
 
     // Listeners are registered synchronously so the worker wakes for them.
     listenForHelperUpdates(browser.runtime);
+    listenForDownloads(browser.runtime, browser.downloads);
     browser.runtime.onInstalled.addListener(() => {
       check();
       void ensureDailyAlarm(browser.alarms);

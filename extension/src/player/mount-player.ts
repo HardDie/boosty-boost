@@ -8,6 +8,8 @@ import { type Clock, systemClock } from "../storage/clock";
 import { createPositionSaver, decideSave, type PositionStore } from "../storage/positions";
 import type { Settings } from "../storage/settings";
 import { PLAYER_CSS } from "./css";
+import type { DownloadRequester } from "./download/client";
+import { mountDownloadMenu } from "./download/menu";
 import { bindKeyboard, nextRate } from "./keyboard";
 import { createSession, type PlaybackSettings, type Session } from "./session";
 import type { Engine, NetworkSignals, ShowErrorAction, Unsubscribe } from "./types";
@@ -61,6 +63,8 @@ export interface PlayerDeps {
   /** Boosty pings for one video (ADR 009); undefined sends none. */
   readonly parity?: (video: ParityVideo) => ParityClient;
   readonly clock?: Clock;
+  /** Saves files through the background (roadmap step 12); undefined hides the button. */
+  readonly download?: DownloadRequester;
   /** Gets every mounted player; for later steps and tests. */
   readonly onPlayer?: (handle: PlayerHandle) => void;
   /** Gets diagnostics of every player; for later steps and tests. */
@@ -238,6 +242,18 @@ function build(
     startButton.removeEventListener("click", onStart);
     container.removeEventListener("pointerdown", onPointerDown);
   });
+
+  if (deps.download !== undefined) {
+    cleanup.push(
+      mountDownloadMenu({
+        slot: actions,
+        source: () => session.source(),
+        title,
+        refresh,
+        request: deps.download,
+      }),
+    );
+  }
 
   const view = doc.defaultView;
   if (view !== null) {

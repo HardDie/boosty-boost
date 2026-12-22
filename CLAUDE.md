@@ -42,6 +42,8 @@ boosty-boost/
 6. `extension/src/popup/`: popup parts other than updates (the on/off switch).
 7. `extension/src/parity/`: Boosty pings and request rules (ADR 009).
 8. `extension/src/player/`: Shaka DASH player, recovery adapter, keyboard ([ADR 010](docs/architecture/010-shaka-player-dash.md)).
+9. `extension/src/player/download/`: download button and quality menu (UC-09).
+10. `extension/src/download/`: download messages, file names, background handler.
 
 ## 3. Docs
 

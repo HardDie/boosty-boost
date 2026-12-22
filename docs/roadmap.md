@@ -77,7 +77,7 @@ Rules for every step:
 11. [x] **Persistent settings**
     1. Watch position per video in `chrome.storage.local`.
     2. Speed, quality and volume remembered.
-12. [ ] **Download**
+12. [x] **Download**
     1. Quality picker using MP4 links.
     2. Fresh links right before download; `chrome.downloads`.
 13. [x] **Update checker and popup**

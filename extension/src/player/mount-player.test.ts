@@ -145,6 +145,27 @@ describe("createPlayerRenderer", () => {
     expect(t.engine.loads).toEqual([]);
   });
 
+  it("switches to the backup server from the bar and shows a toast", async () => {
+    const t = setup();
+    await t.run();
+    const button = t.shadow.querySelector<HTMLButtonElement>(".bb-server");
+    expect(button?.textContent).toBe("Server: Main");
+    button?.click();
+    expect(button?.textContent).toBe("Server: Backup");
+    expect(t.engine.hostRule).toEqual({ from: ["vd549.okcdn.ru"], to: "vd363.okcdn.ru" });
+    expect(t.shadow.querySelector(".bb-toast")?.textContent).toContain(
+      "Using backup server vd363.okcdn.ru",
+    );
+    t.abort.abort();
+    expect(t.shadow.querySelector(".bb-server")).toBeNull();
+  });
+
+  it("has no server button without a backup host", async () => {
+    const t = setup({ body: post((block) => delete block["failoverHost"]) });
+    await t.run();
+    expect(t.shadow.querySelector(".bb-server")).toBeNull();
+  });
+
   it("starts at the saved position on the play button", async () => {
     const t = setup({
       positions: {

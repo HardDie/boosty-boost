@@ -728,3 +728,172 @@ describe("createSession: dispose", () => {
     expect(t.engine.destroyed).toBe(true);
   });
 });
+
+describe("createSession: backup server", () => {
+  const BACKUP = "vd9.okcdn.ru";
+  const withBackup = (): VideoSource => testVideo({ failoverHost: BACKUP });
+
+  function backupSetup(overrides: Partial<SessionOptions> = {}) {
+    const t = setup({ video: withBackup(), ...overrides });
+    const switches: string[] = [];
+    t.session.on("server", (change) => switches.push(`${change.reason}:${change.host}`));
+    t.refresh.mockResolvedValue({ ok: true, value: withBackup() });
+    return { ...t, switches };
+  }
+
+  /** A fatal network error, then the retry timer of attempt `attempt`. */
+  async function failAttempt(t: ReturnType<typeof setup>, attempt: number): Promise<void> {
+    t.engine.emit({ type: "error", error: netError(500) });
+    t.clock.advance(1000 * 2 ** (attempt - 1));
+    await settle();
+  }
+
+  it("has no server without a failover host", () => {
+    const t = setup();
+    expect(t.session.server()).toBeNull();
+    t.session.setServer("backup");
+    expect(t.engine.hostRules).toEqual([]);
+  });
+
+  it("reports the main server first", () => {
+    const t = backupSetup();
+    expect(t.session.server()).toEqual({
+      active: "main",
+      host: "vd1.okcdn.ru",
+      mainHost: "vd1.okcdn.ru",
+      backupHost: BACKUP,
+      manual: false,
+    });
+  });
+
+  it("switches to backup when failures go on after the link refresh", async () => {
+    const t = backupSetup();
+    await startPlaying(t, 42);
+    await failAttempt(t, 1);
+    await failAttempt(t, 2);
+    await failAttempt(t, 3);
+    expect(t.refresh).toHaveBeenCalledOnce();
+    expect(t.switches).toEqual([]);
+    const loads = t.engine.loads.length;
+    t.engine.emit({ type: "error", error: netError(500) });
+    expect(t.switches).toEqual([`network:${BACKUP}`]);
+    expect(t.engine.hostRule).toEqual({ from: ["vd1.okcdn.ru"], to: BACKUP });
+    expect(t.logs.some((entry) => entry.message === `Switched to backup server ${BACKUP}`)).toBe(
+      true,
+    );
+    // The machine's own retry reloads; the switch adds no request of its own.
+    expect(t.engine.loads).toHaveLength(loads);
+    t.clock.advance(8000);
+    expect(t.engine.loads).toHaveLength(loads + 1);
+    expect(t.engine.lastLoad?.startTime).toBe(42);
+    expect(t.session.server()?.active).toBe("backup");
+  });
+
+  it("goes back to main on the next link refresh", async () => {
+    const t = backupSetup();
+    await startPlaying(t, 10);
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      await failAttempt(t, attempt);
+    }
+    t.engine.emit({ type: "error", error: netError(500) });
+    t.clock.advance(8000);
+    t.engine.lastLoad?.resolve();
+    await settle();
+    t.media.fire("playing");
+    t.engine.emit({ type: "error", error: netError(403) });
+    await settle();
+    expect(t.switches).toEqual([`network:${BACKUP}`, "refresh:vd1.okcdn.ru"]);
+    expect(t.engine.hostRule).toEqual({ from: [BACKUP], to: "vd1.okcdn.ru" });
+  });
+
+  it("switches by hand, keeps the spot and play state, and stops auto switching", async () => {
+    const t = backupSetup();
+    await startPlaying(t, 30);
+    const loads = t.engine.loads.length;
+    t.session.setServer("backup");
+    expect(t.switches).toEqual([`manual:${BACKUP}`]);
+    expect(t.engine.loads).toHaveLength(loads + 1);
+    expect(t.engine.lastLoad?.startTime).toBe(30);
+    expect(t.session.server()).toMatchObject({ active: "backup", manual: true });
+    t.engine.lastLoad?.resolve();
+    await settle();
+    expect(t.media.paused).toBe(false);
+    // A refresh keeps the viewer's choice.
+    t.engine.emit({ type: "error", error: netError(403) });
+    await settle();
+    expect(t.switches).toEqual([`manual:${BACKUP}`]);
+    t.session.setServer("backup");
+    expect(t.switches).toHaveLength(1);
+  });
+
+  it("a paused switch reloads without playing", async () => {
+    const t = backupSetup();
+    await startPlaying(t, 30);
+    t.media.pause();
+    t.session.setServer("backup");
+    t.engine.lastLoad?.resolve();
+    await settle();
+    expect(t.media.paused).toBe(true);
+  });
+
+  it("a switch before start only moves the host; after a give-up it retries", async () => {
+    const t = backupSetup({ recovery: createConfig({ maxAttempts: 1 }) });
+    t.session.setServer("backup");
+    expect(t.engine.loads).toHaveLength(0);
+    expect(t.engine.hostRule?.to).toBe(BACKUP);
+    await startPlaying(t, 5);
+    t.engine.emit({ type: "error", error: netError(500) });
+    t.clock.advance(1000);
+    t.engine.emit({ type: "error", error: netError(500) });
+    expect(t.session.state().phase).toBe("failed");
+    // While recovering or failed no reload of our own; Retry runs for a give-up.
+    t.session.setServer("main");
+    expect(t.session.state().phase).not.toBe("failed");
+  });
+
+  it("does not reload while a retry is pending", async () => {
+    const t = backupSetup();
+    await startPlaying(t, 5);
+    t.engine.emit({ type: "error", error: netError(500) });
+    const loads = t.engine.loads.length;
+    t.session.setServer("backup");
+    expect(t.engine.loads).toHaveLength(loads);
+  });
+
+  it("switches on a slow download and shows the server in stats", async () => {
+    const t = backupSetup();
+    await startPlaying(t, 10);
+    t.engine.emit({ type: "buffering", buffering: true });
+    const loads = t.engine.loads.length;
+    for (let second = 0; second < 25 && t.switches.length === 0; second++) {
+      t.media.advance(10 + second * 0.1);
+      t.clock.advance(STALL_TICK_MS);
+    }
+    expect(t.switches).toEqual([`slow:${BACKUP}`]);
+    expect(t.engine.loads).toHaveLength(loads + 1);
+    expect(t.stats.at(-1)?.server).toMatchObject({ active: "main" });
+    t.clock.advance(STALL_TICK_MS);
+    expect(t.stats.at(-1)?.server).toMatchObject({ active: "backup", host: BACKUP });
+  });
+
+  it("switches when the first load waits too long on the main host", () => {
+    const t = backupSetup();
+    t.session.start();
+    for (let second = 0; second < 25 && t.switches.length === 0; second++) {
+      t.clock.advance(STALL_TICK_MS);
+    }
+    expect(t.switches).toEqual([`slow:${BACKUP}`]);
+    expect(t.engine.lastLoad?.startTime).toBe(0);
+  });
+
+  it("counts no samples while paused", async () => {
+    const t = backupSetup();
+    await startPlaying(t, 10);
+    t.engine.emit({ type: "buffering", buffering: true });
+    t.media.pause();
+    for (let second = 0; second < 30; second++) {
+      t.clock.advance(STALL_TICK_MS);
+    }
+    expect(t.switches).toEqual([]);
+  });
+});

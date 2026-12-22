@@ -7,6 +7,8 @@ import type { ParityClient, ParityVideo } from "../parity/types";
 import { type Clock, systemClock } from "../storage/clock";
 import { createPositionSaver, decideSave, type PositionStore } from "../storage/positions";
 import type { Settings } from "../storage/settings";
+import { switchMessage } from "./backup/messages";
+import { mountServerButton } from "./backup/server-button";
 import { PLAYER_CSS } from "./css";
 import type { DownloadRequester } from "./download/client";
 import { mountDownloadMenu } from "./download/menu";
@@ -228,6 +230,17 @@ function build(
     }),
     session.on("state", (state) => {
       cover.hidden = state.started;
+    }),
+    mountServerButton({
+      bar,
+      server: () => session.server(),
+      setServer: (server) => {
+        session.setServer(server);
+      },
+      subscribe: (listener) => session.on("server", listener),
+    }),
+    session.on("server", (change) => {
+      errorUi.notify(switchMessage(change), "info");
     }),
     errorUi.dispose,
     bindKeyboard(container, {

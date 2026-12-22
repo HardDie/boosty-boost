@@ -77,6 +77,8 @@ export class FakeBoosty {
   readonly postCalls: string[] = [];
   /** Media faults; return undefined to serve normally. */
   fault: FaultHook | undefined;
+  /** Delay before a CDN answer, ms (a slow server); undefined answers at once. */
+  latency: ((request: CdnRequest) => number) | undefined;
   /** Link generations whose media gets 403 (expired links). */
   readonly expired = new Set<number>();
   /** Saved Boosty position (`timeCode`) the post API returns. */
@@ -210,6 +212,10 @@ export class FakeBoosty {
     this.cdn.push(record);
     const generation = /^E2E(\d+)_/.exec(url.searchParams.get("sig") ?? "")?.[1];
     const expired = generation !== undefined && this.expired.has(Number(generation));
+    const delay = this.latency?.(record) ?? 0;
+    if (delay > 0) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
     const response = serveCdn(record, expired ? 403 : this.fault?.(record));
     if (response.abort === true) {
       await route.abort("connectionreset");

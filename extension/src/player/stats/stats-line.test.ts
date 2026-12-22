@@ -91,6 +91,23 @@ describe("mountStatsLine", () => {
     expect(t.q(".bb-stats-quality").textContent).toBe("720p · 1.9 Mbit/s");
   });
 
+  it("shows the server only when the video has a backup one", () => {
+    const t = setup();
+    t.emit(stats());
+    expect(t.q(".bb-stats-server").hidden).toBe(true);
+    const server = {
+      active: "backup",
+      host: "vd9.okcdn.ru",
+      mainHost: "vd1.okcdn.ru",
+      backupHost: "vd9.okcdn.ru",
+      manual: false,
+    } as const;
+    t.emit(stats({ server }));
+    expect(t.q(".bb-stats-server").hidden).toBe(false);
+    expect(t.q(".bb-stats-server").textContent).toBe("Backup server");
+    expect(t.q(".bb-stats-server").title).toBe("vd9.okcdn.ru");
+  });
+
   it("shows the hint when downloads are slower than playback", () => {
     const t = setup();
     for (let i = 0; i < UPGRADE_SAMPLES; i++) {

@@ -1,5 +1,6 @@
 // Test fakes of the player core: engine, media element, network.
 import type { VideoSource } from "../boosty/types";
+import type { HostRule } from "./request-filter";
 import type {
   BufferedRange,
   Engine,
@@ -39,6 +40,8 @@ export class FakeEngine implements Engine {
   readonly dropped: SegmentRange[] = [];
   readonly selected: number[] = [];
   readonly rates: number[] = [];
+  /** Every {@link FakeEngine.setHostRule} call. */
+  readonly hostRules: (HostRule | null)[] = [];
   private readonly listeners = new Set<(event: EngineEvent) => void>();
 
   load(url: string, startTime: number, mimeType: string): Promise<void> {
@@ -102,6 +105,14 @@ export class FakeEngine implements Engine {
 
   dropSegment(range: SegmentRange): void {
     this.dropped.push(range);
+  }
+
+  setHostRule(rule: HostRule | null): void {
+    this.hostRules.push(rule);
+  }
+
+  get hostRule(): HostRule | null {
+    return this.hostRules.at(-1) ?? null;
   }
 
   subscribe(listener: (event: EngineEvent) => void): Unsubscribe {

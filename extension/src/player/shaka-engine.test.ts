@@ -115,6 +115,22 @@ describe("createShakaEngine", () => {
     expect(request).toEqual({ uris: ["https://h/?a=1&bytes=0-9"], headers: {} });
   });
 
+  it("sends requests to the host the session picks", () => {
+    const shaka = new FakeShaka();
+    const engine = createShakaEngine(shaka, shakaConfig());
+    const send = (uri: string): RangeRequest => {
+      const request: RangeRequest = { uris: [uri], headers: { Range: "bytes=0-9" } };
+      shaka.filter?.(1, request);
+      return request;
+    };
+    expect(send("https://main/?a=1").uris).toEqual(["https://main/?a=1&bytes=0-9"]);
+    engine.setHostRule?.({ from: ["main"], to: "backup" });
+    expect(send("https://main/?a=1").uris).toEqual(["https://backup/?a=1&bytes=0-9"]);
+    expect(send("https://other/?a=1").uris).toEqual(["https://other/?a=1&bytes=0-9"]);
+    engine.setHostRule?.(null);
+    expect(send("https://main/?a=1").uris).toEqual(["https://main/?a=1&bytes=0-9"]);
+  });
+
   it("works without a networking engine", () => {
     const shaka = new FakeShaka();
     shaka.networking = false;

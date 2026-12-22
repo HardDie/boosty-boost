@@ -15,6 +15,7 @@ In development. Nothing to install yet.
 - Playback speed and quality selection.
 - Video download in a chosen quality.
 - Update button for new GitHub releases.
+- Backup video server: by hand, or by itself when the main one fails or is slow.
 
 ## Keyboard shortcuts
 

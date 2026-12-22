@@ -140,6 +140,17 @@ Use option 1.
     2. Example: "Network lost, retrying in 4 s (attempt 3 of 10)".
     3. `formatDetails` gives the technical lines for the overlay.
 
+16. Backup server around the ladder (roadmap step 23).
+    1. The machine stays host-agnostic; the adapter decides.
+    2. Pure policy: `src/player/backup/policy.ts`.
+    3. A `scheduleRetry` with `attempt > refreshLinksAtAttempt` switches to backup.
+    4. So: two reloads, a link refresh, then the backup host.
+    5. The switch issues no request; the scheduled retry reloads on backup.
+    6. Later failures stay on backup; no flapping.
+    7. The next `linksRefreshed` goes back to main, before the machine reloads.
+    8. A new load (new session) starts on main.
+    9. A viewer's choice turns these switches off.
+
 ## Consequences
 
 ### Positive
@@ -157,5 +168,5 @@ Use option 1.
 ### Neutral
 
 1. `failoverHost` is not handled here.
-   1. The link refresher (roadmap step 5) may pick it on `refreshLinks`.
+   1. The adapter switches hosts around the ladder; see 16.
 2. `swapAudioCodec` is off by default; enable it in `mediaSteps`.

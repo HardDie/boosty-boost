@@ -85,6 +85,17 @@
     6. Fields: session id, OK video id, `ct: dash_sep`, quality, host, bandwidth, RTT, viewport.
 13. Errors and retries of the original were not observed.
     1. The capture had no network faults.
+14. Backup host check, 2026-12-22 (roadmap step 23).
+    1. Same public post; `failoverHost` was `vd631.okcdn.ru`, main `vd549`.
+    2. The main host's signed `dash` URL, host swapped, `Origin: https://boosty.to`.
+    3. Manifest: 200 on both, same bytes, `application/dash+xml`.
+    4. Media `bytes=0-1023`: 200 on both, 1024 bytes, same bytes.
+    5. CORS: `Access-Control-Allow-Origin: https://boosty.to` on both.
+    6. So the backup accepts URLs signed for the main host.
+    7. Manifest `BaseURL`s are relative; media follows the manifest host.
+    8. Boosty passes `failoverHosts: [failoverHost]` to `vk-video-player`.
+    9. The capture of 2 had all media on the main host; no failure, no switch.
+    10. VK's own switch rules are in its player bundle; not read.
 
 ## Considered options
 
@@ -165,6 +176,12 @@ Use option 1.
    2. One post API call for fresh links, then one full-file MP4 request.
    3. The browser fetches the file (`chrome.downloads`); we add no Range splitting.
    4. No pings are sent for downloads.
+9. Backup server (`failoverHost`, roadmap step 23).
+   1. Same signed URL, host swapped; nothing else changes (14).
+   2. One host at a time; never both in parallel.
+   3. Automatic switches: once per outage, or once per 10 min when slow.
+   4. Retry budget of 6 is unchanged; a switch adds no request of its own.
+   5. Downloads (8) stay on the main host.
 
 ## Consequences
 

@@ -10,6 +10,15 @@ import {
   type Quality,
   type Settings,
 } from "../storage/settings";
+import { switchMessage } from "./backup/messages";
+import {
+  type BackupEvent,
+  createBackupState,
+  isSlowSample,
+  nextBackup,
+  type ServerName,
+  type Switch,
+} from "./backup/policy";
 import { createEmitter } from "./emitter";
 import {
   ErrorCategory,
@@ -28,6 +37,7 @@ import type {
   RecoveryEvent,
   RecoveryState,
 } from "./recovery/types";
+import { INITIAL_HEALTH, updateHealth } from "./stats/health";
 import { streamOf, streamOrder } from "./streams";
 import type {
   Engine,
@@ -37,6 +47,7 @@ import type {
   PlayerEvents,
   PlayerState,
   PlayerStats,
+  ServerInfo,
   StreamChoice,
   Unsubscribe,
 } from "./types";
@@ -93,6 +104,10 @@ export interface Session {
   state(): PlayerState;
   /** Current sources; fresh after a link refresh. */
   source(): VideoSource;
+  /** Server in use; null when the video has no backup server (step 23). */
+  server(): ServerInfo | null;
+  /** Viewer picks the server; keeps position and play state. */
+  setServer(server: ServerName): void;
   on<K extends keyof PlayerEvents>(
     type: K,
     listener: (payload: PlayerEvents[K]) => void,
@@ -107,6 +122,15 @@ function clamp(value: number, min: number, max: number): number {
 
 function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
+}
+
+/** Host of `url`, lower-cased; empty when it does not parse. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return "";
+  }
 }
 
 /**
@@ -155,6 +179,10 @@ export function createSession(options: SessionOptions): Session {
   let seekFrom: number | undefined;
   let seekTimer: unknown;
 
+  // Backup server (roadmap step 23).
+  let backup = createBackupState();
+  let health = INITIAL_HEALTH;
+
   const timers = new Map<number, unknown>();
   let tickTimer: unknown;
   const unsubscribes: Unsubscribe[] = [];
@@ -173,6 +201,74 @@ export function createSession(options: SessionOptions): Session {
 
   const emitState = (): void => {
     emitter.emit("state", snapshot());
+  };
+
+  // ---- backup server ----------------------------------------------------------
+
+  const serverInfo = (): ServerInfo | null => {
+    const backupHost = video.failoverHost?.trim().toLowerCase() ?? "";
+    const mainHost = hostOf(stream?.url ?? video.dash ?? video.hls ?? "");
+    if (backupHost === "" || mainHost === "" || backupHost === mainHost) {
+      return null;
+    }
+    const active = backup.active;
+    return {
+      active,
+      host: active === "backup" ? backupHost : mainHost,
+      mainHost,
+      backupHost,
+      manual: backup.manual,
+    };
+  };
+
+  /** Points the request filter at the active host; requests to the other one move. */
+  const applyHostRule = (info: ServerInfo): void => {
+    const other = info.active === "backup" ? info.mainHost : info.backupHost;
+    engine.setHostRule?.({ from: [other], to: info.host });
+  };
+
+  /** Reload at the current spot so the switch takes effect now. */
+  const reloadHere = (): void => {
+    if (!started) {
+      return;
+    }
+    switch (machine.phase) {
+      case "failed":
+        dispatch({ type: "userRetry" });
+        break;
+      case "recovering":
+      case "offline":
+        // The pending retry or the `online` reload uses the new host.
+        break;
+      case "loading":
+      case "playing":
+      case "paused":
+      case "stalled":
+        loadAt(finiteOr(media.currentTime, machine.position), machine.wantsPlay, true);
+        break;
+    }
+  };
+
+  const doSwitch = (to: Switch, info: ServerInfo): void => {
+    applyHostRule(info);
+    health = INITIAL_HEALTH;
+    log(to.reason === "manual" ? "info" : "warn", switchMessage({ ...info, reason: to.reason }));
+    emitter.emit("server", { ...info, reason: to.reason });
+    if (to.reason !== "network" && to.reason !== "refresh") {
+      reloadHere();
+    }
+  };
+
+  const feedBackup = (event: BackupEvent): void => {
+    if (serverInfo() === null) {
+      return;
+    }
+    const result = nextBackup(backup, event, clock.now());
+    backup = result.state;
+    const info = serverInfo();
+    if (result.switchTo !== undefined && info !== null) {
+      doSwitch(result.switchTo, info);
+    }
   };
 
   // ---- settings -------------------------------------------------------------
@@ -404,6 +500,8 @@ export function createSession(options: SessionOptions): Session {
       } else {
         selectStream(0);
       }
+      // Before the machine reloads, so the reload already uses the main host.
+      feedBackup({ type: "linksRefreshed" });
       dispatch({ type: "linksRefreshed" });
     } else {
       dispatch({ type: "linksRefreshFailed", reason: describeBoostyError(result.error) });
@@ -416,6 +514,7 @@ export function createSession(options: SessionOptions): Session {
         log(action.level, action.message);
         break;
       case "scheduleRetry": {
+        feedBackup({ type: "retry", afterRefresh: action.attempt > config.refreshLinksAtAttempt });
         const id = action.timerId;
         timers.set(
           id,
@@ -597,16 +696,41 @@ export function createSession(options: SessionOptions): Session {
     }
   };
 
+  /** One slow-download sample for the backup policy, only while the viewer watches. */
+  const sampleSpeed = (stats: PlayerStats): void => {
+    health = updateHealth(health, stats);
+    // From the play press on: a start or stall reload that waits on a slow host counts.
+    const watching =
+      machine.wantsPlay &&
+      (machine.phase === "loading" || machine.phase === "playing" || machine.phase === "stalled");
+    if (!watching) {
+      feedBackup({ type: "idle" });
+      return;
+    }
+    const slow = isSlowSample({
+      level: health.level,
+      bufferedAhead: stats.bufferedAhead,
+      // A stall reload that has not played yet waits for data too.
+      waiting: buffering || machine.phase === "stalled" || !loadResolved,
+    });
+    feedBackup({ type: "sample", slow });
+  };
+
   const emitStats = (): void => {
     const time = finiteOr(media.currentTime, 0);
     const ranges = engine.buffered();
     const ahead = ranges.find((range) => range.start <= time + 0.1 && range.end >= time);
+    const server = serverInfo();
     const stats: PlayerStats = {
       ...engine.stats(),
       currentTime: time,
       bufferedAhead: ahead === undefined ? 0 : Math.max(0, ahead.end - time),
       buffered: ranges,
+      ...(server === null ? {} : { server }),
     };
+    if (server !== null) {
+      sampleSpeed(stats);
+    }
     emitter.emit("stats", stats);
   };
 
@@ -698,6 +822,10 @@ export function createSession(options: SessionOptions): Session {
     },
     state: snapshot,
     source: () => video,
+    server: serverInfo,
+    setServer: (server) => {
+      feedBackup({ type: "manual", server });
+    },
     on: (type, listener) => emitter.on(type, listener),
     dispose: async () => {
       if (disposed) {

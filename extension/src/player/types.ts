@@ -5,7 +5,9 @@
  * Shaka or `<video>` directly, so tests drive it with fakes.
  */
 import type { StreamKind } from "../parity/policy";
+import type { ServerName, SwitchReason } from "./backup/policy";
 import type { Phase, RecoveryAction } from "./recovery/types";
+import type { HostRule } from "./request-filter";
 
 /** Stops a listener; safe to call twice. */
 export type Unsubscribe = () => void;
@@ -92,6 +94,8 @@ export interface Engine {
   appendingSegment?(): SegmentRange | undefined;
   /** Feeds no bytes for this range from now on, so it never fails again. */
   dropSegment?(range: SegmentRange): void;
+  /** Sends later requests of the named hosts to another host; null stops it. */
+  setHostRule?(rule: HostRule | null): void;
 }
 
 /** The parts of `HTMLVideoElement` the session uses. */
@@ -135,6 +139,24 @@ export interface PlayerStats extends EngineStats {
   /** Seconds buffered ahead of the playhead. */
   readonly bufferedAhead: number;
   readonly buffered: readonly BufferedRange[];
+  /** Server in use; absent when the video has no backup server. */
+  readonly server?: ServerInfo;
+}
+
+/** The server of a video with a backup host (roadmap step 23). */
+export interface ServerInfo {
+  readonly active: ServerName;
+  /** Host in use now. */
+  readonly host: string;
+  readonly mainHost: string;
+  readonly backupHost: string;
+  /** The viewer picked the server; automatic switches are off. */
+  readonly manual: boolean;
+}
+
+/** A server switch, for the toast and diagnostics. */
+export interface ServerSwitch extends ServerInfo {
+  readonly reason: SwitchReason;
 }
 
 /** A `showError` action of the recovery machine. */
@@ -165,6 +187,8 @@ export interface PlayerEvents {
   stats: PlayerStats;
   /** Diagnostics line (step 9). */
   log: PlayerLogEntry;
+  /** The session moved to the other server (step 23). */
+  server: ServerSwitch;
 }
 
 /** Listener of one player event. */

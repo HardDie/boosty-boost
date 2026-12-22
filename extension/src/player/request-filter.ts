@@ -52,3 +52,34 @@ export function rangeToQuery(request: RangeRequest): boolean {
   delete request.headers[name];
   return true;
 }
+
+/** Requests to a host in `from` go to `to` instead (backup server, roadmap step 23). */
+export interface HostRule {
+  readonly from: readonly string[];
+  readonly to: string;
+}
+
+const ORIGIN_RE = /^(https?:\/\/)([^/?#:]+)/i;
+
+/**
+ * Rewrites the host of every URI that `rule` names, in place.
+ * Only the host text changes; port, path and query stay byte for byte.
+ * Returns true when it changed a URI.
+ */
+export function rewriteHost(request: RangeRequest, rule: HostRule | null): boolean {
+  if (rule === null) {
+    return false;
+  }
+  const from = new Set(rule.from.map((host) => host.toLowerCase()));
+  let changed = false;
+  request.uris = request.uris.map((uri) => {
+    const match = ORIGIN_RE.exec(uri);
+    const host = match?.[2];
+    if (match === null || host === undefined || !from.has(host.toLowerCase())) {
+      return uri;
+    }
+    changed = true;
+    return `${match[1] ?? ""}${rule.to}${uri.slice(match[0].length)}`;
+  });
+  return changed;
+}

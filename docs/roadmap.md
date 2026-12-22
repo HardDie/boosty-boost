@@ -138,7 +138,7 @@ Rules for every step:
     2. Retry that segment once; skip only its range if it fails again.
     3. A bad range ahead is skipped when playback reaches it.
     4. The `test.fixme` e2e spec becomes a passing test (UC-03).
-23. [ ] **Backup video server (`failoverHost`)**
+23. [x] **Backup video server (`failoverHost`)**
     1. Check first that the backup host accepts URLs signed for the main host.
     2. If it does: switch media requests to it after repeated main-host failures.
     3. If it does not: record the finding in ADR 009 and stop.

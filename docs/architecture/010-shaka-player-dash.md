@@ -166,6 +166,24 @@ Use option 1.
     7. `dropSegment`: the response filter returns empty data for that range.
     8. Shaka appends nothing for empty data; the hole is skipped later.
     9. `skipTo` with `seek`: a plain seek, held like a reload, not sent as a viewer seek.
+20. Backup server (roadmap step 23, UC-02 2c–2g, ADR 005 item 16).
+    1. Code: `src/player/backup/`; pure policy in `policy.ts`, fake clock in tests.
+    2. `Engine.setHostRule({ from, to })`: the request filter moves those hosts.
+    3. Only the host text changes; path and query stay byte for byte (`sig`).
+    4. The rule also moves media URLs resolved from a backup manifest back to main.
+    5. Slow sample: red health without 30 s buffered, buffering, or a stall reload.
+    6. Samples count from the play press on, while the viewer wants playback.
+    7. Pause, loading and recovery start the window over.
+    8. Slow: a 20 s window with 80 % slow samples or more.
+    9. Slow on main: switch to backup, reload at the spot; one try per 10 min.
+    10. Slow on backup within its trial: back to main once, then auto stays off.
+    11. Backup not slow for 20 s: the trial ends; it stays.
+    12. Manual: "Server: Main / Backup" button in the bar, `server-button.ts`.
+    13. A manual switch reloads at the spot with the same play state.
+    14. While recovering or offline it only moves the host; after a give-up it retries.
+    15. The choice is per video, not saved; it turns automatic switches off.
+    16. Every switch: a toast and a diagnostics log line (`messages.ts`).
+    17. The stats line shows "Main server" or "Backup server"; the host in its title.
 
 ## Consequences
 

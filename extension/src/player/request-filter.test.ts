@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rangeToQuery, type RangeRequest, withBytesParam } from "./request-filter";
+import { rangeToQuery, type RangeRequest, rewriteHost, withBytesParam } from "./request-filter";
 
 const BASE = "https://vd549.okcdn.ru/?expires=1&type=4&sig=a_b-c&ct=11&id=19";
 
@@ -43,5 +43,33 @@ describe("rangeToQuery", () => {
     expect(rangeToQuery(multi)).toBe(false);
     expect(multi.headers).toEqual({ Range: "bytes=0-1,5-6" });
     expect(multi.uris).toEqual([BASE]);
+  });
+});
+
+describe("rewriteHost", () => {
+  const rule = { from: ["vd549.okcdn.ru"], to: "vd363.okcdn.ru" };
+
+  it("moves a listed host to the target and keeps the rest byte for byte", () => {
+    const request: RangeRequest = { uris: [`${BASE}&bytes=0-1`], headers: {} };
+    expect(rewriteHost(request, rule)).toBe(true);
+    expect(request.uris).toEqual([
+      "https://vd363.okcdn.ru/?expires=1&type=4&sig=a_b-c&ct=11&id=19&bytes=0-1",
+    ]);
+  });
+
+  it("leaves other hosts, bad URIs and a missing rule alone", () => {
+    const other = "https://api.boosty.to/v1/x";
+    const request: RangeRequest = { uris: [other, "not a url"], headers: {} };
+    expect(rewriteHost(request, rule)).toBe(false);
+    expect(request.uris).toEqual([other, "not a url"]);
+    const same: RangeRequest = { uris: [BASE], headers: {} };
+    expect(rewriteHost(same, null)).toBe(false);
+    expect(same.uris).toEqual([BASE]);
+  });
+
+  it("matches the host case-insensitively and keeps the port and path", () => {
+    const request: RangeRequest = { uris: ["https://VD549.okcdn.ru:8443/v.mpd?a=1"], headers: {} };
+    expect(rewriteHost(request, rule)).toBe(true);
+    expect(request.uris).toEqual(["https://vd363.okcdn.ru:8443/v.mpd?a=1"]);
   });
 });

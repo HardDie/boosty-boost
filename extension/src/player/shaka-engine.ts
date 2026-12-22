@@ -1,7 +1,7 @@
 import type { ShakaRequestConfig } from "../parity/policy";
 import { isEngineError } from "./errors";
 import { distinctHeights } from "./quality";
-import { rangeToQuery, type RangeRequest } from "./request-filter";
+import { type HostRule, rangeToQuery, type RangeRequest, rewriteHost } from "./request-filter";
 import type { Engine, EngineEvent, QualityTrack, SegmentRange } from "./types";
 
 /** A Shaka player event. */
@@ -128,15 +128,18 @@ function rangeOf(context: ShakaRequestContextLike | undefined): SegmentRange | u
 /**
  * Wraps a Shaka player as an {@link Engine} (ADR 010).
  * Applies the request config and the `bytes=` query filter (ADR 009).
+ * Sends requests to the backup server when the session says so (roadmap step 23).
  * Tracks which segment is being appended, to blame append errors on it (ADR 010, item 19).
  */
 export function createShakaEngine(player: ShakaPlayerLike, config: ShakaRequestConfig): Engine {
   /** Fetched but not appended yet, per content type; Shaka appends one at a time. */
   const appending = new Map<string, SegmentRange>();
   const dropped: SegmentRange[] = [];
+  let hostRule: HostRule | null = null;
   player.configure(config);
   const networking = player.getNetworkingEngine();
   networking?.registerRequestFilter((_type, request) => {
+    rewriteHost(request, hostRule);
     rangeToQuery(request);
   });
   networking?.registerResponseFilter((_type, response, context) => {
@@ -217,6 +220,9 @@ export function createShakaEngine(player: ShakaPlayerLike, config: ShakaRequestC
       if (!dropped.some((bad) => sameRange(bad, range.contentType, range.start))) {
         dropped.push(range);
       }
+    },
+    setHostRule: (rule) => {
+      hostRule = rule;
     },
     subscribe: (listener) => {
       const bound = Object.entries(EVENT_MAP).map(([type, map]): [string, ShakaListener] => [

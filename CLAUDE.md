@@ -46,6 +46,7 @@ boosty-boost/
 10. `extension/src/download/`: download messages, file names, background handler.
 11. `extension/src/player/stats/`: stats line and buffer health indicator (UC-05).
 12. `extension/e2e/`: Playwright e2e suite; separate from Vitest.
+13. `extension/src/player/backup/`: backup video server policy and button (roadmap step 23).
 
 ## 3. Docs
 

@@ -1,3 +1,4 @@
+import { serverLabel } from "../backup/messages";
 import type { PlayerStats, Unsubscribe } from "../types";
 import { formatBitrate, formatQuality, formatSeconds } from "./format";
 import { HEALTH_LABELS, type HealthState, INITIAL_HEALTH, updateHealth } from "./health";
@@ -82,9 +83,11 @@ export function mountStatsLine(options: StatsLineOptions): Unsubscribe {
   const ahead = span(doc, "bb-stats-ahead");
   const speed = span(doc, "bb-stats-speed");
   const quality = span(doc, "bb-stats-quality");
+  const server = span(doc, "bb-stats-server");
+  server.hidden = true;
   const hint = doc.createElement("p");
   hint.className = "bb-health-hint";
-  body.append(health, ahead, speed, quality, hint);
+  body.append(health, ahead, speed, quality, server, hint);
   line.append(toggle, body);
   slot.replaceChildren(style, line);
 
@@ -119,6 +122,11 @@ export function mountStatsLine(options: StatsLineOptions): Unsubscribe {
     speed.textContent = `↓ ${formatBitrate(state.speed)}`;
     speed.title = "Download speed";
     quality.textContent = formatQuality(stats.height, stats.streamBandwidth, stats.frameRate);
+    server.hidden = stats.server === undefined;
+    if (stats.server !== undefined) {
+      server.textContent = `${serverLabel(stats.server.active)} server`;
+      server.title = stats.server.host;
+    }
   };
 
   const setVisible = (next: boolean): void => {

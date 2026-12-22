@@ -81,6 +81,7 @@ To be filled by the scaffold steps.
 5. Version: `-ldflags -X .../internal/version.version`; mise reads `HELPER_VERSION` (default `dev`).
 6. `main.go` stays thin; logic lives in `internal/` packages.
 7. Lint config: `helper/.golangci.yml`.
+8. `HELPER_RACE=0` runs tests without `-race` (no cgo, Windows CI).
 
 ### 4.3 Toolchain (mise)
 
@@ -92,6 +93,18 @@ To be filled by the scaffold steps.
 6. Module tasks are namespaced: `ext:*`, `helper:*`.
 7. CI (roadmap step 4) uses `jdx/mise-action` and the same tasks.
 8. Do not install pnpm globally; mise provides it.
+9. `mise run ci:lint` checks workflows with actionlint; part of `check`.
+
+### 4.4 CI
+
+1. Workflow: `.github/workflows/ci.yml`.
+2. Runs on push to `main` and on pull requests.
+3. Steps call only mise tasks; no raw tool commands.
+4. Jobs: workflow lint, `extension` (Ubuntu), `helper` (Windows, macOS, Linux).
+5. Artifacts: `extension-zip` and `helper-binaries`.
+6. Pin every action to a full commit SHA with a version comment.
+7. Windows sets `HELPER_RACE=0`; Linux and macOS keep `-race`.
+8. `.gitattributes` forces LF so format checks pass on Windows.
 
 ## 5. Engineering rules
 

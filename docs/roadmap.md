@@ -41,7 +41,7 @@ Rules for every step:
    1. `helper/`: Go module, `cmd/boosty-boost-helper`.
    2. Strict `golangci-lint` config.
    3. A first table test.
-4. [ ] **CI**
+4. [x] **CI**
    1. GitHub Actions: lint, typecheck, unit tests, build.
    2. Helper tests on Windows, macOS and Linux.
 5. [x] **Boosty API client**

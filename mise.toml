@@ -6,6 +6,7 @@ node = "26.15.0"
 pnpm = "12.30.1"
 go = "1.27.4"
 golangci-lint = "2.16.0"
+actionlint = "1.7.12"
 
 # Extension (`extension/`)
 
@@ -74,7 +75,8 @@ run = "golangci-lint fmt ./..."
 [tasks."helper:test"]
 description = "Run Go helper tests with race detector and coverage"
 dir = "{{config_root}}/helper"
-run = "go test -race -cover ./..."
+# HELPER_RACE=0 drops -race where cgo has no C compiler (Windows CI).
+run = "go test {% if get_env(name='HELPER_RACE', default='1') != '0' %}-race {% endif %}-cover ./..."
 
 [tasks."helper:build"]
 description = "Build the helper for this OS to helper/bin/"
@@ -123,8 +125,15 @@ depends = [
 description = "All helper gates: lint, format, tests, cross-build"
 depends = ["helper:lint", "helper:test", "helper:build:all"]
 
+# CI (`.github/workflows/`)
+
+[tasks."ci:lint"]
+description = "Lint GitHub Actions workflows"
+dir = "{{config_root}}"
+run = "actionlint"
+
 # Aggregate
 
 [tasks.check]
 description = "All gates for every module"
-depends = ["ext:check", "helper:check"]
+depends = ["ext:check", "helper:check", "ci:lint"]

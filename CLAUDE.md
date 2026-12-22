@@ -56,25 +56,37 @@ To be filled by the scaffold steps.
 
 ### 4.1 Extension (`extension/`)
 
-1. Install: `cd extension && pnpm install` (pnpm via `npm install -g pnpm`).
-2. Dev: `pnpm dev` (Chrome with hot reload).
-3. Lint: `pnpm lint` (zero warnings); format: `pnpm format`.
-4. Typecheck: `pnpm typecheck`.
-5. Unit tests: `pnpm test`; coverage: `pnpm test:coverage`.
-6. Build: `pnpm build` to `.output/chrome-mv3/`; zip: `pnpm zip`.
+1. Install: `mise run ext:install`.
+2. Dev: `mise run ext:dev` (Chrome with hot reload).
+3. Lint: `mise run ext:lint` (zero warnings); format: `mise run ext:format`.
+4. Typecheck: `mise run ext:typecheck`.
+5. Unit tests: `mise run ext:test`; coverage: `mise run ext:test:coverage`.
+6. Build: `mise run ext:build` to `.output/chrome-mv3/`; zip: `mise run ext:zip`.
 
-7. All gates: `pnpm check` (typecheck, lint, format, coverage).
+7. All gates: `mise run ext:check` (typecheck, lint, format, coverage).
 8. Coverage thresholds: 90% on `src/**`, entrypoints excluded.
 9. Fixed extension ID: `fndjhinjijfmabehhdgnpdclnhblphhm`.
    1. Pinned by the manifest `key` in `wxt.config.ts`.
    2. The private key is never committed.
 10. WXT auto-imports are off; import WXT helpers explicitly.
+11. Tools come from mise; see 4.3.
 
 ### 4.2 Helper (`helper/`)
 
 1. Lint: to be filled by roadmap step 3.
 2. Tests: to be filled by roadmap step 3.
 3. Build: to be filled by roadmap step 3.
+
+### 4.3 Toolchain (mise)
+
+1. Install mise: https://mise.jdx.dev/.
+2. Run `mise install` at the repo root once.
+3. `mise.toml` pins Node, pnpm, Go and golangci-lint.
+4. Run everything as `mise run <task>`; list tasks with `mise tasks`.
+5. `mise run check` runs the gates of every module.
+6. Module tasks are namespaced: `ext:*`, later `helper:*`.
+7. CI (roadmap step 4) uses `jdx/mise-action` and the same tasks.
+8. Do not install pnpm globally; mise provides it.
 
 ## 5. Engineering rules
 

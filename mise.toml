@@ -1,0 +1,66 @@
+# Toolchain and tasks for Boosty Boost.
+# Install tools: `mise install`. List tasks: `mise tasks`.
+
+[tools]
+node = "26.15.0"
+pnpm = "12.30.1"
+go = "1.27.4"
+golangci-lint = "2.16.0"
+
+# Extension (`extension/`)
+
+[tasks."ext:install"]
+description = "Install extension dependencies"
+dir = "{{config_root}}/extension"
+run = "pnpm install"
+
+[tasks."ext:dev"]
+description = "Run Chrome with hot reload"
+dir = "{{config_root}}/extension"
+run = "pnpm dev"
+
+[tasks."ext:build"]
+description = "Build the extension to .output/chrome-mv3/"
+dir = "{{config_root}}/extension"
+run = "pnpm build"
+
+[tasks."ext:zip"]
+description = "Build and zip the extension"
+dir = "{{config_root}}/extension"
+run = "pnpm zip"
+
+[tasks."ext:lint"]
+description = "Lint the extension (zero warnings)"
+dir = "{{config_root}}/extension"
+run = "pnpm lint"
+
+[tasks."ext:format"]
+description = "Format the extension with Prettier"
+dir = "{{config_root}}/extension"
+run = "pnpm format"
+
+[tasks."ext:typecheck"]
+description = "Typecheck the extension"
+dir = "{{config_root}}/extension"
+run = "pnpm typecheck"
+
+[tasks."ext:test"]
+description = "Run extension unit tests"
+dir = "{{config_root}}/extension"
+run = "pnpm test"
+
+[tasks."ext:test:coverage"]
+description = "Run extension unit tests with coverage thresholds"
+dir = "{{config_root}}/extension"
+run = "pnpm test:coverage"
+
+[tasks."ext:check"]
+description = "All extension gates: typecheck, lint, format, coverage"
+dir = "{{config_root}}/extension"
+run = "pnpm check"
+
+# Aggregate
+
+[tasks.check]
+description = "All gates for every module"
+depends = ["ext:check"]

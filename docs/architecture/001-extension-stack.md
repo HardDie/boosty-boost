@@ -53,8 +53,13 @@ Use options 1 and 3.
    1. Coverage thresholds enforced in CI.
 6. End-to-end tests: Playwright with the built extension in Chromium.
 7. API responses checked at runtime with a schema library.
-8. Install pnpm once with `npm install -g pnpm`.
+8. pnpm comes from mise (item 9), not a global install.
    1. Node 26 no longer ships corepack.
+9. mise manages the toolchain.
+   1. `mise.toml` at the repo root pins Node and pnpm.
+   2. It also pins Go and golangci-lint for the helper.
+   3. All runs and CI go through `mise run <task>`.
+   4. No global pnpm install is needed.
 
 ## Consequences
 
@@ -63,11 +68,13 @@ Use options 1 and 3.
 1. Firefox support later needs little extra work.
 2. Type errors and unsafe code are caught before review.
 3. Pure modules are unit tested fast in Node.
+4. Local runs and CI share one set of tool versions via mise.
 
 ### Negative and risks
 
 1. Strict lint rules slow down the first steps.
 2. WXT is one more dependency between us and the browser APIs.
+3. Contributors must install mise first.
 
 ### Neutral
 

@@ -97,7 +97,7 @@ Rules for every step:
     1. Playwright with the built extension in Chromium.
     2. Simulated network loss and expired links.
     3. Manual check on the test video.
-18. [ ] **Toolchain with mise**
+18. [x] **Toolchain with mise**
     1. `mise.toml` at the repo root pins Node, pnpm, Go and golangci-lint.
     2. mise tasks for every run: install, dev, lint, typecheck, test, build, check.
     3. Docs and `CLAUDE.md` use `mise run <task>`, not raw commands.

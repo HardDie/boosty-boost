@@ -19,6 +19,7 @@ Rules for every step:
    5. Wave E: 9, 10, 12 (need 7); 15 (needs 13, 14); 16 (needs 4, 14).
    6. Wave F: 17.
    7. Step 19 runs in wave E (needs 6, 11, 13).
+   8. Step 20 runs in wave C (research first); step 7 uses its results.
 8. Each parallel step runs in its own git worktree and branch.
    1. Every step is merged into `main` as one commit.
 
@@ -114,3 +115,14 @@ Rules for every step:
        1. The orphaned content script notices the lost connection.
        2. It restores the original players by itself.
     5. A new use case for the scenario.
+20. [ ] **Same server-side behavior as the original player**
+    1. Capture the original player's network traffic on the test video.
+       1. Playlists, segments, headers, query parameters.
+       2. View counters, watch-time or stats pings to Boosty and the CDN.
+    2. Document the traffic profile in an ADR.
+    3. A module that reproduces the needed pings (views, watch progress).
+    4. Request rules that match the original:
+       1. Same URL forms and parameters.
+       2. Similar buffer-ahead size; no parallel quality fetches.
+       3. Polite retry limits, so the CDN does not see abuse.
+    5. Step 7 wires the module into the player.

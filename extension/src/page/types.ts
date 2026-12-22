@@ -23,8 +23,13 @@ export interface RenderOptions {
   readonly fetch: FetchFn;
   /** Fires when the mount goes away; the renderer must free everything then. */
   readonly signal: AbortSignal;
-  /** Runs when the viewer asks for Boosty's own player. */
-  readonly onUseOriginal: () => void;
+  /**
+   * Runs when the viewer asks for Boosty's own player.
+   * `position` is where ours is, in seconds; the original starts there.
+   */
+  readonly onUseOriginal: (position?: number) => void;
+  /** Where to start, in seconds, ahead of the saved position (UC-08 1a). */
+  readonly startAt?: number;
   /** Overrides the API origin; for tests. */
   readonly apiBase?: string;
 }

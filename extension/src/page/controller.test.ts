@@ -16,8 +16,9 @@ import {
 import { type PageHandle, startPage } from "./controller";
 import * as barrel from "./index";
 import { HIDDEN_ATTRIBUTE } from "./mount";
+import { RETURN_ATTRIBUTE } from "./return-button";
 import { findPlayerRoots, HOST_ATTRIBUTE } from "./selectors";
-import type { PlayerRenderer } from "./types";
+import type { PlayerRenderer, RenderOptions } from "./types";
 
 let page: PageHandle | undefined;
 
@@ -222,6 +223,121 @@ describe("startPage", () => {
     }
     page.restore(original);
     expect(signals[0]?.aborted).toBe(true);
+  });
+
+  describe("keeps the position when switching players (UC-08 1a)", () => {
+    /** Starts with a renderer that records its options. */
+    function startRecording(): { calls: RenderOptions[]; original: HTMLElement } {
+      const calls: RenderOptions[] = [];
+      page = startPage({
+        document,
+        window,
+        fetch: fakeFetch(),
+        useOriginalPlayer: () => false,
+        renderPlayer: (_shadow, options) => {
+          calls.push(options);
+        },
+      });
+      const [original] = findPlayerRoots(document);
+      if (original === undefined) {
+        throw new Error("no player");
+      }
+      return { calls, original };
+    }
+
+    function returnButton(): HTMLButtonElement | null {
+      return (
+        document.querySelector(`[${RETURN_ATTRIBUTE}]`)?.shadowRoot?.querySelector("button") ?? null
+      );
+    }
+
+    function played(video: HTMLVideoElement, length: number): void {
+      Object.defineProperty(video, "played", { configurable: true, get: () => ({ length }) });
+    }
+
+    beforeEach(() => {
+      setUrl(POST_URL);
+      useFixture("post-page.html");
+    });
+
+    it("seeks the original to our position and shows a way back", () => {
+      const video = attachShadowVideo(document);
+      const { calls, original } = startRecording();
+      expect(calls[0]?.startAt).toBeUndefined();
+      calls[0]?.onUseOriginal(42);
+      expect(hosts()).toEqual([]);
+      expect(original.nextElementSibling?.hasAttribute(RETURN_ATTRIBUTE)).toBe(true);
+      // No metadata yet: the seek waits for it.
+      expect(video.currentTime).toBe(0);
+      video.dispatchEvent(new Event("loadedmetadata"));
+      expect(video.currentTime).toBe(42);
+    });
+
+    it("continues ours where the original played to", () => {
+      const video = attachShadowVideo(document);
+      const { calls } = startRecording();
+      calls[0]?.onUseOriginal(42);
+      played(video, 1);
+      video.currentTime = 90;
+      returnButton()?.click();
+      expect(calls).toHaveLength(2);
+      expect(calls[1]?.startAt).toBe(90);
+      expect(hosts()).toHaveLength(1);
+      expect(document.querySelector(`[${RETURN_ATTRIBUTE}]`)).toBeNull();
+      expect(video.muted).toBe(true);
+    });
+
+    it("falls back to our handed position when the original never played", () => {
+      const video = attachShadowVideo(document);
+      const { calls } = startRecording();
+      calls[0]?.onUseOriginal(42);
+      played(video, 0);
+      returnButton()?.click();
+      expect(calls[1]?.startAt).toBe(42);
+    });
+
+    it("falls back to the saved position without any hand-off", () => {
+      const { calls } = startRecording();
+      calls[0]?.onUseOriginal(Number.NaN);
+      returnButton()?.click();
+      expect(calls[1]?.startAt).toBeUndefined();
+      calls[1]?.onUseOriginal();
+      returnButton()?.click();
+      expect(calls[2]?.startAt).toBeUndefined();
+    });
+
+    it("starts at the original's position when it played before the mount", () => {
+      const video = attachShadowVideo(document);
+      played(video, 1);
+      video.currentTime = 15;
+      const { calls } = startRecording();
+      expect(calls[0]?.startAt).toBe(15);
+    });
+
+    it("cancels a pending seek when switching back", () => {
+      const video = attachShadowVideo(document);
+      const { calls } = startRecording();
+      calls[0]?.onUseOriginal(42);
+      returnButton()?.click();
+      video.dispatchEvent(new Event("loadedmetadata"));
+      expect(video.currentTime).toBe(0);
+    });
+
+    it("drops the way back when the player leaves the DOM or on stop", async () => {
+      const { calls, original } = startRecording();
+      calls[0]?.onUseOriginal(42);
+      original.remove();
+      await flush();
+      expect(document.querySelector(`[${RETURN_ATTRIBUTE}]`)).toBeNull();
+
+      useFixture("post-page.html");
+      await flush();
+      calls.at(-1)?.onUseOriginal(10);
+      expect(returnButton()).not.toBeNull();
+      page?.stop();
+      page = undefined;
+      expect(document.querySelector(`[${RETURN_ATTRIBUTE}]`)).toBeNull();
+    });
   });
 
   it("exports the public API from the barrel", () => {

@@ -85,8 +85,18 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Where to start: the local position, else Boosty's saved one, else 0 (UC-06). */
-async function resumePosition(positions: PositionStore, video: VideoSource): Promise<number> {
+/**
+ * Where to start: the original player's position (UC-08 1a), else the local
+ * position, else Boosty's saved one, else 0 (UC-06).
+ */
+async function resumePosition(
+  positions: PositionStore,
+  video: VideoSource,
+  startAt?: number,
+): Promise<number> {
+  if (startAt !== undefined && startAt > 0 && (video.duration <= 0 || startAt < video.duration)) {
+    return startAt;
+  }
   const local = await positions.getResumePosition(video.id);
   if (local > 0) {
     return local;
@@ -154,7 +164,9 @@ function build(
   const original = element(doc, "button", "bb-original");
   original.type = "button";
   original.textContent = "Use Boosty player";
-  original.addEventListener("click", options.onUseOriginal);
+  original.addEventListener("click", () => {
+    options.onUseOriginal(media.currentTime);
+  });
   bar.append(original);
   rootBox.append(container, stats, bar);
   shadow.replaceChildren(style, rootBox);
@@ -307,7 +319,7 @@ export function createPlayerRenderer(deps: PlayerDeps): PlayerRenderer {
     if (loaded === undefined || aborted()) {
       return;
     }
-    const start = await resumePosition(deps.positions, loaded.video);
+    const start = await resumePosition(deps.positions, loaded.video, options.startAt);
     if (aborted()) {
       return;
     }

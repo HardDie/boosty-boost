@@ -2,10 +2,12 @@ export { startPage } from "./controller";
 export type { PageHandle, PageOptions } from "./controller";
 export { createPlayerDetector } from "./detector";
 export type { DetectorOptions, PlayerDetector } from "./detector";
+export { seekOriginal, takeOriginalPosition, validPosition } from "./handoff";
 export { HIDDEN_ATTRIBUTE, mountReplacement } from "./mount";
 export type { Mount, MountOptions } from "./mount";
 export { describeBoostyError, LOADING_TEXT, renderPlaceholder } from "./placeholder";
 export type { LoadedVideo, PlaceholderOptions } from "./placeholder";
+export { mountReturnButton, RETURN_ATTRIBUTE, RETURN_TEXT } from "./return-button";
 export {
   blogFromPageUrl,
   findPlayerRoots,

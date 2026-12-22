@@ -79,6 +79,7 @@ Use option 1.
    1. Wires watcher, detector and mounter.
    2. Takes `useOriginalPlayer: () => boolean`; no storage import.
    3. A player the viewer switched back stays original until it leaves the DOM.
+      1. Or until the viewer clicks "Use Boosty Boost player" (item 14).
    4. `stop()` restores every player.
 8. The placeholder shows the video title and "Loading…" from `fetchPost`.
    1. The real player replaces it in roadmap step 7.
@@ -102,6 +103,20 @@ Use option 1.
     2. It reads `runtime.lastError` on disconnect.
 13. Shortcut: manifest `commands.toggle-enabled`, suggested Alt+Shift+B.
     1. The background flips `enabled`; tabs react through storage.
+14. Position hand-off between players (`handoff.ts`, `return-button.ts`; UC-08 1a).
+    1. "Use Boosty player" passes our `currentTime` to `onUseOriginal`.
+    2. The controller seeks the first original `<video>` there, after restore.
+    3. It waits for `loadedmetadata` when `readyState` is below `HAVE_METADATA`.
+    4. It never calls `play()`; a seek past the duration is dropped.
+    5. A restored player gets a "Use Boosty Boost player" button right after it.
+    6. The button lives in its own host `div[data-boosty-boost-return]` with a shadow root.
+    7. Its click pauses the original and reads `currentTime` through the open shadow root.
+    8. The time counts only if finite, above 0, and `played` is not empty.
+    9. Otherwise the position we handed over is used, then the saved one (ADR 006).
+    10. The result goes to the renderer as `RenderOptions.startAt`.
+    11. `startAt` wins over the saved position unless it is past the duration.
+    12. Every mount reads the original first, so turning the extension on also continues.
+    13. Every DOM and media access is guarded; a failure only drops the hand-off.
 
 ## Consequences
 
@@ -122,6 +137,11 @@ Use option 1.
    1. After a reload or re-enable in `chrome://extensions`, open tabs stay original.
    2. A page reload brings our players back.
 6. The orphan poll runs every second per boosty.to tab; it only reads a property.
+7. The hand-off seek is verified only against the e2e shim.
+   1. The real VK player feeds the video through MSE.
+   2. If it resets `currentTime` on its own start, the original starts elsewhere.
+   3. Then drop item 14.2 and keep only the way back.
+8. On the feed the VK player builds its `<video>` on click, so there is nothing to seek.
 
 ### Neutral
 

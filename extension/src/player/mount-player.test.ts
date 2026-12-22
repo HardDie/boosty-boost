@@ -38,7 +38,12 @@ function parityFake(): { [K in keyof ParityClient]: Mock<ParityClient[K]> } {
 }
 
 function setup(
-  options: { body?: unknown; status?: number; positions?: Record<string, unknown> } = {},
+  options: {
+    body?: unknown;
+    status?: number;
+    positions?: Record<string, unknown>;
+    startAt?: number;
+  } = {},
 ) {
   const engine = new FakeEngine();
   const create = vi.fn(() => engine);
@@ -74,6 +79,7 @@ function setup(
     fetch,
     signal: abort.signal,
     onUseOriginal,
+    ...(options.startAt === undefined ? {} : { startAt: options.startAt }),
   };
   return {
     engine,
@@ -250,6 +256,40 @@ describe("createPlayerRenderer", () => {
     await t.run();
     t.shadow.querySelector<HTMLButtonElement>(".bb-original")?.click();
     expect(t.onUseOriginal).toHaveBeenCalledOnce();
+  });
+
+  it("hands our position to Boosty's player (UC-08 1a)", async () => {
+    const t = setup();
+    await t.run();
+    const media = t.handles[0]?.media;
+    if (media === undefined) {
+      throw new Error("no player");
+    }
+    media.currentTime = 42;
+    t.shadow.querySelector<HTMLButtonElement>(".bb-original")?.click();
+    expect(t.onUseOriginal).toHaveBeenCalledWith(42);
+  });
+
+  it("starts at the original player's position ahead of the saved one", async () => {
+    const t = setup({
+      startAt: 77,
+      positions: {
+        [POSITIONS_KEY]: {
+          schemaVersion: 1,
+          entries: { [VIDEO_ID]: { position: 300, duration: 2869, updatedAt: 1 } },
+        },
+      },
+    });
+    await t.run();
+    t.handles[0]?.session.start();
+    expect(t.engine.lastLoad?.startTime).toBe(77);
+  });
+
+  it("ignores a start position past the end", async () => {
+    const t = setup({ startAt: 5000, body: post((block) => (block["timeCode"] = 600)) });
+    await t.run();
+    t.handles[0]?.session.start();
+    expect(t.engine.lastLoad?.startTime).toBe(600);
   });
 
   it("flushes on page hide and refetches sources on demand", async () => {

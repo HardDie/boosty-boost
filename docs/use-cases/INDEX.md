@@ -9,7 +9,7 @@
 | UC-05 | See buffer health                 | `extension/src/player`       | Implemented | [uc-05](player/uc-05-buffer-health.md) |
 | UC-06 | Resume watch position             | `extension/src/storage`      | Implemented | [uc-06](player/uc-06-resume-position.md) |
 | UC-07 | Change speed and quality          | `extension/src/player`       | Implemented | [uc-07](player/uc-07-speed-quality.md) |
-| UC-08 | Switch back to original player    | `extension/src/page`         | In progress | [uc-08](player/uc-08-original-player.md) |
+| UC-08 | Switch back to original player    | `extension/src/page`         | Implemented | [uc-08](player/uc-08-original-player.md) |
 | UC-09 | Download video                    | `extension/src/player`       | Implemented | [uc-09](download/uc-09-download-video.md) |
 | UC-10 | See available update              | `extension/src/update`       | In progress | [uc-10](update/uc-10-check-update.md) |
 | UC-11 | Update with helper                | `extension/src/update`, `helper/` | In progress | [uc-11](update/uc-11-update-with-helper.md) |

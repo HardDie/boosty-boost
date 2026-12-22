@@ -54,7 +54,9 @@ export async function renderPlaceholder(
   const button = doc.createElement("button");
   button.type = "button";
   button.textContent = "Use Boosty player";
-  button.addEventListener("click", options.onUseOriginal);
+  button.addEventListener("click", () => {
+    options.onUseOriginal();
+  });
   box.append(title, status, button);
   shadow.replaceChildren(style, box);
 

@@ -1,8 +1,10 @@
 import type { FetchFn } from "../boosty/types";
 import { createPlayerDetector } from "./detector";
+import { seekOriginal, takeOriginalPosition, validPosition } from "./handoff";
 import { type Mount, mountReplacement } from "./mount";
 import { renderPlaceholder } from "./placeholder";
-import type { FoundPlayer, PlayerRenderer, Unsubscribe } from "./types";
+import { mountReturnButton } from "./return-button";
+import type { FoundPlayer, PlayerRenderer, PlayerTarget, Unsubscribe } from "./types";
 import { type UrlWatchTarget, watchUrl } from "./url-watcher";
 
 /** Options of {@link startPage}. */
@@ -25,14 +27,29 @@ export interface PageOptions {
 interface Active {
   readonly mount: Mount;
   readonly abort: AbortController;
+  readonly target: PlayerTarget;
+}
+
+/** An original player the viewer switched back to. */
+interface Kept {
+  readonly target: PlayerTarget;
+  /** Our position handed to the original; the way back falls back to it. */
+  readonly handed: number | undefined;
+  /** Cancels a seek that waits for the original's metadata. */
+  readonly cancelSeek: Unsubscribe;
+  /** Removes the "Use Boosty Boost player" button. */
+  readonly removeButton: Unsubscribe;
 }
 
 /** Handle of the page integration. */
 export interface PageHandle {
   /** Players currently replaced by ours. */
   mounted(): HTMLElement[];
-  /** Restores one original player; it stays original until it leaves the DOM. */
-  restore(element: HTMLElement): void;
+  /**
+   * Restores one original player and seeks it to `position` (seconds).
+   * It stays original until it leaves the DOM or the viewer switches back.
+   */
+  restore(element: HTMLElement, position?: number): void;
   stop: Unsubscribe;
 }
 
@@ -40,10 +57,11 @@ export interface PageHandle {
  * Wires the URL watcher, the player detector and the mounter.
  * Every found player is replaced once, unless `useOriginalPlayer()` is true
  * or the viewer switched it back to the original.
+ * Switching keeps the playback position both ways (UC-08 1a).
  */
 export function startPage(options: PageOptions): PageHandle {
   const active = new Map<HTMLElement, Active>();
-  const keptOriginal = new Set<HTMLElement>();
+  const kept = new Map<HTMLElement, Kept>();
   const render: PlayerRenderer = options.renderPlayer ?? renderPlaceholder;
 
   const dispose = (element: HTMLElement): void => {
@@ -55,36 +73,68 @@ export function startPage(options: PageOptions): PageHandle {
     }
   };
 
-  const restore = (element: HTMLElement): void => {
-    if (active.has(element)) {
-      keptOriginal.add(element);
-      dispose(element);
+  const release = (element: HTMLElement): Kept | undefined => {
+    const entry = kept.get(element);
+    if (entry !== undefined) {
+      kept.delete(element);
+      entry.cancelSeek();
+      entry.removeButton();
     }
+    return entry;
   };
 
-  const onFound = ({ element, target }: FoundPlayer): void => {
-    if (active.has(element) || keptOriginal.has(element) || options.useOriginalPlayer()) {
+  const restore = (element: HTMLElement, position?: number): void => {
+    const entry = active.get(element);
+    if (entry === undefined) {
       return;
     }
+    dispose(element);
+    // After `dispose`: restoring a plain `src` reloads the video.
+    const handed = validPosition(position);
+    kept.set(element, {
+      target: entry.target,
+      handed,
+      cancelSeek: handed === undefined ? () => undefined : seekOriginal(element, handed),
+      removeButton: mountReturnButton(element, () => {
+        const back = release(element);
+        if (back !== undefined) {
+          replace(element, back.target, back.handed);
+        }
+      }),
+    });
+  };
+
+  /** Mounts ours where the original is; `fallback` is used when it never played. */
+  const replace = (element: HTMLElement, target: PlayerTarget, fallback?: number): void => {
+    // Read before the mount: suppression may reload the video.
+    const startAt = takeOriginalPosition(element) ?? fallback;
     const mount = mountReplacement(
       element,
       options.MutationObserver === undefined ? {} : { MutationObserver: options.MutationObserver },
     );
     const abort = new AbortController();
-    active.set(element, { mount, abort });
+    active.set(element, { mount, abort, target });
     void render(mount.shadow, {
       target,
       fetch: options.fetch,
       signal: abort.signal,
-      onUseOriginal: () => {
-        restore(element);
+      onUseOriginal: (position) => {
+        restore(element, position);
       },
+      ...(startAt === undefined ? {} : { startAt }),
       ...(options.apiBase === undefined ? {} : { apiBase: options.apiBase }),
     });
   };
 
+  const onFound = ({ element, target }: FoundPlayer): void => {
+    if (active.has(element) || kept.has(element) || options.useOriginalPlayer()) {
+      return;
+    }
+    replace(element, target);
+  };
+
   const onRemoved = ({ element }: FoundPlayer): void => {
-    keptOriginal.delete(element);
+    release(element);
     dispose(element);
   };
 
@@ -114,7 +164,9 @@ export function startPage(options: PageOptions): PageHandle {
       for (const element of [...active.keys()]) {
         dispose(element);
       }
-      keptOriginal.clear();
+      for (const element of [...kept.keys()]) {
+        release(element);
+      }
     },
   };
 }

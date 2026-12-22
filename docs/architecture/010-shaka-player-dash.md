@@ -136,6 +136,16 @@ Use option 1.
     9. Query values of `sig`, `srcIp`, keys and tokens become `***`.
     10. No cookies or auth headers are read for the report.
     11. A denied clipboard shows the report in a text box to copy by hand.
+18. Stats line and health (UC-05, roadmap step 10).
+    1. Code: `src/player/stats/`; it renders into `slots.stats`.
+    2. Numbers come from the `stats` event; speed is Shaka's estimate, smoothed (EWMA, alpha 0.3).
+    3. Speed / bitrate: green from 1.5 (stays to 1.3); red under 1.0 (stays to 1.1).
+    4. A shrinking buffer under 15 s is yellow; under 5 s it is red.
+    5. With 30 s or more buffered, a ratio of 0.5 or more is yellow, not red.
+    6. A worse level shows at once; a better one waits 3 samples.
+    7. Each level has an icon and a word, not only a color.
+    8. The `i` button and key toggle the line; the choice is saved as `showStats`.
+    9. Buffered ranges on the seek bar come from Shaka's UI; it works in our shadow root.
 
 ## Consequences
 

@@ -44,6 +44,7 @@ boosty-boost/
 8. `extension/src/player/`: Shaka DASH player, recovery adapter, keyboard ([ADR 010](docs/architecture/010-shaka-player-dash.md)).
 9. `extension/src/player/download/`: download button and quality menu (UC-09).
 10. `extension/src/download/`: download messages, file names, background handler.
+11. `extension/src/player/stats/`: stats line and buffer health indicator (UC-05).
 
 ## 3. Docs
 

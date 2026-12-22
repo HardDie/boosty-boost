@@ -1,7 +1,7 @@
 # UC-05: See buffer health
 
 **Module:** `extension/src/player`
-**Status:** Planned
+**Status:** Implemented
 **Actors:** Viewer
 **Goal:** The viewer sees if the video can play without stalls
 **Preconditions:** Video is loading or playing in our player
@@ -20,6 +20,10 @@
 
 * **4a. Red:** Player suggests a lower quality or pausing to buffer.
 * **2a. Stats hidden in settings:** Only the seek bar ranges stay.
+* **2b. Viewer toggles the stats:** The `i` button or the `i` key hides or shows the line.
+  The choice is saved as `showStats`.
+* **4b. Not measured yet:** The indicator shows "Measuring" for the first samples.
+* **4c. Indicator not by color only:** Each level has an icon and a word.
 
 ## Postconditions
 

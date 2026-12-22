@@ -71,7 +71,7 @@ Rules for every step:
    1. Plain summary plus technical details.
    2. Toasts for non-fatal errors; Retry button for fatal ones.
    3. Event log with "Copy details".
-10. [ ] **Buffer and speed stats**
+10. [x] **Buffer and speed stats**
     1. Buffered ranges on the seek bar.
     2. Seconds ahead, download speed, quality and bitrate.
     3. Green, yellow, red health indicator.

@@ -6,7 +6,7 @@
 | UC-02 | Auto-recover after network loss   | `extension/src/player`       | In progress | [uc-02](player/uc-02-auto-recover-network.md) |
 | UC-03 | Skip broken segments              | `extension/src/player`       | In progress | [uc-03](player/uc-03-skip-broken-segments.md) |
 | UC-04 | See error details                 | `extension/src/player`       | Implemented | [uc-04](player/uc-04-error-details.md) |
-| UC-05 | See buffer health                 | `extension/src/player`       | Planned | [uc-05](player/uc-05-buffer-health.md) |
+| UC-05 | See buffer health                 | `extension/src/player`       | Implemented | [uc-05](player/uc-05-buffer-health.md) |
 | UC-06 | Resume watch position             | `extension/src/storage`      | Implemented | [uc-06](player/uc-06-resume-position.md) |
 | UC-07 | Change speed and quality          | `extension/src/player`       | Implemented | [uc-07](player/uc-07-speed-quality.md) |
 | UC-08 | Switch back to original player    | `extension/src/page`         | In progress | [uc-08](player/uc-08-original-player.md) |

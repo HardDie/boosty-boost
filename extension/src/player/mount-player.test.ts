@@ -262,6 +262,21 @@ describe("createPlayerRenderer", () => {
     expect(t.fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("fills the stats line and saves its toggle", async () => {
+    const t = setup();
+    await t.run();
+    t.handles[0]?.session.start();
+    t.clock.advance(3000);
+    const slot = t.handles[0]?.slots.stats;
+    expect(slot?.querySelector(".bb-stats-quality")?.textContent).toBe("360p · 1.0 Mbit/s");
+    expect(slot?.querySelector(".bb-health")?.textContent).toBe("✓ Good");
+    const root = t.handles[0]?.root;
+    if (root !== undefined) {
+      press(root, "i");
+    }
+    expect(t.saved).toContainEqual({ showStats: false });
+  });
+
   it("frees everything on abort", async () => {
     const t = setup();
     await t.run();

@@ -13,6 +13,7 @@ import { mountDownloadMenu } from "./download/menu";
 import { bindKeyboard, nextRate } from "./keyboard";
 import { mountErrorUi } from "./overlay/error-ui";
 import { createSession, type PlaybackSettings, type Session } from "./session";
+import { mountStatsLine } from "./stats/stats-line";
 import type { Engine, NetworkSignals, Unsubscribe } from "./types";
 
 /** DOM parts the engine and its UI attach to. */
@@ -58,7 +59,7 @@ export interface PlayerDeps {
   /** Latest settings, read at mount. */
   readonly settings: () => Settings;
   /** Persists a settings patch; never throws. */
-  readonly saveSettings: (patch: Partial<PlaybackSettings>) => void;
+  readonly saveSettings: (patch: Partial<PlaybackSettings & Pick<Settings, "showStats">>) => void;
   readonly positions: PositionStore;
   readonly network: NetworkSignals;
   /** Boosty pings for one video (ADR 009); undefined sends none. */
@@ -194,6 +195,15 @@ function build(
 
   const cleanup: Unsubscribe[] = [];
   cleanup.push(
+    mountStatsLine({
+      slot: stats,
+      keyTarget: container,
+      subscribe: (listener) => session.on("stats", listener),
+      visible: settings.showStats,
+      onVisibleChange: (showStats) => {
+        deps.saveSettings({ showStats });
+      },
+    }),
     session.on("state", (state) => {
       cover.hidden = state.started;
     }),

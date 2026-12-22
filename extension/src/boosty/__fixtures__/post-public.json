@@ -1,0 +1,149 @@
+{
+  "id": "26c93455-3a76-4c9a-b0a1-d4dbb3ab22e9",
+  "intId": 12826558,
+  "title": "Большая Распаковка! — Купил самую первую модель Sega Saturn! Игры в коллекцию и подарки зрителей",
+  "price": 0,
+  "hasAccess": true,
+  "isDeleted": false,
+  "isPublished": true,
+  "createdAt": 1796380020,
+  "publishTime": 1796380020,
+  "updatedAt": 1796988466,
+  "data": [
+    {
+      "failoverHost": "vd363.okcdn.ru",
+      "height": 2160,
+      "duration": 2869,
+      "width": 3840,
+      "title": "Большая Распаковка! — Купил самую первую модель Sega Saturn! Игр",
+      "complete": true,
+      "previewId": "441604cb-ccf8-438f-a009-80f6f2904c9b",
+      "preview": "https://images.boosty.to/image/441604cb-ccf8-438f-a009-80f6f2904c9b",
+      "id": "46fdb24a-90f0-4f79-ba2d-3f2afe2cbc1a",
+      "status": "ok",
+      "type": "ok_video",
+      "uploadStatus": "ok",
+      "playerUrls": [
+        {
+          "url": "",
+          "type": "dash_uni"
+        },
+        {
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=0&sig=FAKE_SIG_01&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861",
+          "type": "lowest"
+        },
+        {
+          "type": "dash",
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ch=-1&ms=192.0.2.2&type=1&sig=FAKE_SIG_02&ct=6&urls=192.0.2.3&clientType=18&id=19530911582861"
+        },
+        {
+          "type": "low",
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=1&sig=FAKE_SIG_03&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861"
+        },
+        {
+          "type": "high",
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=3&sig=FAKE_SIG_04&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861"
+        },
+        {
+          "url": "",
+          "type": "live_ondemand_hls"
+        },
+        {
+          "url": "",
+          "type": "live_dash"
+        },
+        {
+          "url": "",
+          "type": "live_cmaf"
+        },
+        {
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=2&sig=FAKE_SIG_05&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861",
+          "type": "medium"
+        },
+        {
+          "url": "",
+          "type": "ondemand_hls"
+        },
+        {
+          "url": "https://vd549.okcdn.ru/video.m3u8?cmd=videoPlayerCdn&expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ch=-1&ms=192.0.2.2&type=2&sig=FAKE_SIG_06&ct=8&urls=192.0.2.3&clientType=18&id=19530911582861",
+          "type": "hls"
+        },
+        {
+          "type": "live_hls",
+          "url": ""
+        },
+        {
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=5&sig=FAKE_SIG_07&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861",
+          "type": "full_hd"
+        },
+        {
+          "url": "",
+          "type": "live_playback_hls"
+        },
+        {
+          "type": "live_playback_dash",
+          "url": ""
+        },
+        {
+          "type": "ultra_hd",
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=7&sig=FAKE_SIG_08&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861"
+        },
+        {
+          "type": "tiny",
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=4&sig=FAKE_SIG_09&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861"
+        },
+        {
+          "url": "https://vd549.okcdn.ru/?expires=1798010479990&srcIp=192.0.2.1&pr=42&srcAg=UNKNOWN&ms=192.0.2.2&type=6&sig=FAKE_SIG_10&ct=0&urls=192.0.2.3&clientType=18&id=19530911582861",
+          "type": "quad_hd"
+        },
+        {
+          "url": "",
+          "type": "ondemand_dash"
+        }
+      ],
+      "timeCode": 0,
+      "viewsCounter": 18,
+      "isInvalid": null,
+      "defaultPreview": "https://iv.okcdn.ru/videoPreview?id=19530911582861&type=39&idx=1&scl=4&tkn=FAKE_TOKEN",
+      "showViewsCounter": true,
+      "url": "",
+      "vid": "17156004063885"
+    },
+    {
+      "modificator": "",
+      "type": "text",
+      "content": "[\"Смотреть на Youtube — \",\"unstyled\",[]]"
+    },
+    {
+      "url": "https://youtu.be/WMKdt8iEYNQ",
+      "content": "[\"https://youtu.be/WMKdt8iEYNQ\",\"unstyled\",[]]",
+      "type": "link",
+      "explicit": false
+    },
+    {
+      "modificator": "BLOCK_END",
+      "type": "text",
+      "content": ""
+    },
+    {
+      "content": "[\"\",\"unstyled\",[]]",
+      "type": "text",
+      "modificator": ""
+    },
+    {
+      "modificator": "BLOCK_END",
+      "content": "",
+      "type": "text"
+    },
+    {
+      "modificator": "",
+      "type": "text",
+      "content": "[\"Версия для бустеров. Без рекламы. Теперь все силы бросаю на ролик для Russian Geek!\",\"unstyled\",[]]"
+    },
+    {
+      "content": "",
+      "type": "text",
+      "modificator": "BLOCK_END"
+    }
+  ]
+}

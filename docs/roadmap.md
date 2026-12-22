@@ -44,7 +44,7 @@ Rules for every step:
 4. [ ] **CI**
    1. GitHub Actions: lint, typecheck, unit tests, build.
    2. Helper tests on Windows, macOS and Linux.
-5. [ ] **Boosty API client**
+5. [x] **Boosty API client**
    1. Fetch post JSON, parse `ok_video` blocks with a runtime schema.
    2. Pick HLS, DASH and MP4 URLs; handle `failoverHost`.
    3. Refresh URLs on demand (expired or IP-bound links).

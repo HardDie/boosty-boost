@@ -1,7 +1,7 @@
 # UC-04: See error details
 
 **Module:** `extension/src/player`
-**Status:** Planned
+**Status:** Implemented
 **Actors:** Viewer
 **Goal:** The viewer knows what went wrong and what happens next
 **Preconditions:** Video is open in our player
@@ -21,6 +21,10 @@
 * **2b. Fatal error:** Overlay stays with a Retry button.
 * **5a. Viewer opens diagnostics:** Recent events with timestamps.
 * **5b. Viewer presses "Copy details":** Log is copied as text.
+* **5c. Viewer presses `d` in the player:** Diagnostics open or close.
+* **5d. Clipboard is denied:** The report shows in a text box to copy by hand.
+* **5e. Viewer presses Retry:** Overlay hides; the player reloads at the kept position.
+* **5f. Copied URLs:** Signatures, client IPs and tokens are masked.
 
 ## Postconditions
 

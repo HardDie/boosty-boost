@@ -38,7 +38,6 @@ export const PLAYER_CSS = `
 .bb-bar {
   display: flex; align-items: center; gap: 8px; padding: 4px 0; color: #444; flex-wrap: wrap;
 }
-.bb-status { margin: 0; flex: 1; min-width: 0; }
-.bb-status[data-error] { color: #c62828; }
 .bb-bar button { font: inherit; padding: 2px 10px; cursor: pointer; }
+.bb-original { margin-left: auto; }
 `;

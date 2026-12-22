@@ -66,7 +66,7 @@ Rules for every step:
    2. Network retries with backoff; offline and online handling.
    3. Stall watchdog; media error recovery; skip broken segments.
    4. Refresh links on HTTP 403 or 410 and resume at the same position.
-9. [ ] **Error overlay and diagnostics**
+9. [x] **Error overlay and diagnostics**
    1. Plain summary plus technical details.
    2. Toasts for non-fatal errors; Retry button for fatal ones.
    3. Event log with "Copy details".

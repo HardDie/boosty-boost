@@ -93,7 +93,7 @@ Use option 1.
    4. `refreshLinks`: `refreshVideo` from the post API, then the fresh URL of the same kind.
    5. `scheduleRetry`: one timer per `timerId`; cleared on dispose.
    6. `stallTick` every second; `online` and `offline` from the window.
-   7. `showError` is a status line under the player for now (step 9 adds the overlay).
+   7. `showError` goes to the error overlay or a toast (item 17).
 10. Adapter duties of ADR 005, item 14.
     1. Pause and play events of our own reloads are not sent.
     2. Progress is held until the reload's start seek lands (1 s, or `seeked`).
@@ -124,6 +124,18 @@ Use option 1.
 16. The page controller takes a `renderPlayer`; the content script passes this one.
     1. The mount's abort signal disposes the player and the engine.
     2. Quick disable (UC-14) therefore stops all media requests at once.
+17. Error UI (`src/player/overlay/`, roadmap step 9, UC-04).
+    1. It lives in the `overlay` slot, so it shows in fullscreen too.
+    2. Overlay while a retry timer runs or after giving up; else a toast.
+    3. The overlay counts down the retry and lists `formatDetails` lines.
+    4. Retry calls `session.retry()`; the machine reloads at its position.
+    5. Toasts hide after 6 s; at most 3 at once.
+    6. Diagnostics: button or `d` in the player; `Escape` closes.
+    7. It keeps the last 200 `log` entries plus every shown error.
+    8. "Copy details": version, video, page, browser, state, last error, log.
+    9. Query values of `sig`, `srcIp`, keys and tokens become `***`.
+    10. No cookies or auth headers are read for the report.
+    11. A denied clipboard shows the report in a text box to copy by hand.
 
 ## Consequences
 
@@ -142,6 +154,9 @@ Use option 1.
 3. Shaka has no in-place media recovery; we reload at the position instead.
 4. The original fetches the init segments of all qualities on play; Shaka fetches them on switch.
 5. The original preloads about 1 MB before play; we load nothing until play.
+6. A seek into unbuffered video during an outage sends no `timeupdate`.
+   1. The machine keeps the old position; recovery reloads there.
+   2. Seen in the step 9 browser check; fix in `session.ts` later.
 
 ### Neutral
 

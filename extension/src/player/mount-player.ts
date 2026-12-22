@@ -11,8 +11,9 @@ import { PLAYER_CSS } from "./css";
 import type { DownloadRequester } from "./download/client";
 import { mountDownloadMenu } from "./download/menu";
 import { bindKeyboard, nextRate } from "./keyboard";
+import { mountErrorUi } from "./overlay/error-ui";
 import { createSession, type PlaybackSettings, type Session } from "./session";
-import type { Engine, NetworkSignals, ShowErrorAction, Unsubscribe } from "./types";
+import type { Engine, NetworkSignals, Unsubscribe } from "./types";
 
 /** DOM parts the engine and its UI attach to. */
 export interface EngineParts {
@@ -65,15 +66,12 @@ export interface PlayerDeps {
   readonly clock?: Clock;
   /** Saves files through the background (roadmap step 12); undefined hides the button. */
   readonly download?: DownloadRequester;
+  /** Extension version for "Copy details"; defaults to `dev`. */
+  readonly version?: string;
   /** Gets every mounted player; for later steps and tests. */
   readonly onPlayer?: (handle: PlayerHandle) => void;
   /** Gets diagnostics of every player; for later steps and tests. */
   readonly onError?: (error: unknown) => void;
-}
-
-/** Shown on the status line while a non-fatal error is handled. */
-function statusText(action: ShowErrorAction): string {
-  return action.summary;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -152,12 +150,11 @@ function build(
   const stats = element(doc, "div", "bb-slot-stats");
   stats.dataset["slot"] = "stats";
   const bar = element(doc, "div", "bb-bar");
-  const status = element(doc, "p", "bb-status");
   const original = element(doc, "button", "bb-original");
   original.type = "button";
   original.textContent = "Use Boosty player";
   original.addEventListener("click", options.onUseOriginal);
-  bar.append(status, original);
+  bar.append(original);
   rootBox.append(container, stats, bar);
   shadow.replaceChildren(style, rootBox);
 
@@ -200,13 +197,15 @@ function build(
     session.on("state", (state) => {
       cover.hidden = state.started;
     }),
-    session.on("error", (action) => {
-      status.textContent = statusText(action);
-      status.setAttribute("data-error", action.fatal ? "fatal" : "");
-    }),
-    session.on("errorCleared", () => {
-      status.textContent = "";
-      status.removeAttribute("data-error");
+    mountErrorUi({
+      slot: overlay,
+      root: container,
+      session,
+      clock,
+      version: deps.version ?? "dev",
+      videoId: video.id,
+      page: doc.location.href.split(/[?#]/)[0],
+      userAgent: doc.defaultView?.navigator.userAgent,
     }),
     bindKeyboard(container, {
       togglePlay: () => {

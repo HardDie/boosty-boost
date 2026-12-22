@@ -38,6 +38,7 @@ export default defineContentScript({
           useOriginalPlayer: () => settings().useOriginalPlayer,
           renderPlayer: createPlayerRenderer({
             engine: shakaEngineFactory,
+            version: browser.runtime.getManifest().version,
             settings,
             saveSettings: (patch) => {
               // A lost extension context throws; playback goes on.

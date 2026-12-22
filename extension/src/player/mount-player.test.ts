@@ -204,25 +204,25 @@ describe("createPlayerRenderer", () => {
     expect(t.shadow.activeElement).toBe(handle.root);
   });
 
-  it("shows errors on the status line and clears them", async () => {
+  it("shows errors on the overlay and clears them", async () => {
     const t = setup();
     await t.run();
     t.handles[0]?.session.start();
     t.engine.lastLoad?.resolve();
     await settle();
-    const status = t.shadow.querySelector(".bb-status");
+    const box = t.shadow.querySelector<HTMLElement>(".bb-slot-overlay .bb-error");
     t.engine.emit({
       type: "error",
       error: { category: 1, code: 1001, severity: 2, data: ["https://h/", 500, "", {}, 1] },
     });
-    expect(status?.textContent).toMatch(/retrying/);
-    expect(status?.getAttribute("data-error")).toBe("");
+    expect(box?.hidden).toBe(false);
+    expect(box?.textContent).toMatch(/retrying in/);
+    expect(box?.hasAttribute("data-fatal")).toBe(false);
     t.clock.advance(2000);
     t.engine.lastLoad?.resolve();
     await settle();
     t.handles[0]?.media.dispatchEvent(new Event("playing"));
-    expect(status?.textContent).toBe("");
-    expect(status?.hasAttribute("data-error")).toBe(false);
+    expect(box?.hidden).toBe(true);
   });
 
   it("marks fatal errors", async () => {
@@ -236,7 +236,13 @@ describe("createPlayerRenderer", () => {
       t.engine.lastLoad?.reject({ category: 1, code: 1002, severity: 2, data: [] });
       await settle();
     }
-    expect(t.shadow.querySelector(".bb-status")?.getAttribute("data-error")).toBe("fatal");
+    const box = t.shadow.querySelector<HTMLElement>(".bb-error");
+    expect(box?.hasAttribute("data-fatal")).toBe(true);
+    expect(box?.textContent).toMatch(/Press Retry/);
+    const loads = t.engine.loads.length;
+    box?.querySelector<HTMLButtonElement>(".bb-retry")?.click();
+    expect(box?.hidden).toBe(true);
+    expect(t.engine.loads.length).toBe(loads + 1);
   });
 
   it("switches to Boosty's player from the button", async () => {

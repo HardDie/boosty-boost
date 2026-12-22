@@ -18,6 +18,7 @@ Rules for every step:
    4. Wave D: 7 (needs 5, 6).
    5. Wave E: 9, 10, 12 (need 7); 15 (needs 13, 14); 16 (needs 4, 14).
    6. Wave F: 17.
+   7. Step 19 runs in wave E (needs 6, 11, 13).
 8. Each parallel step runs in its own git worktree and branch.
    1. Every step is merged into `main` as one commit.
 
@@ -103,3 +104,13 @@ Rules for every step:
     3. Docs and `CLAUDE.md` use `mise run <task>`, not raw commands.
     4. CI installs tools with `jdx/mise-action` and calls the same tasks.
     5. Replaces the global `npm install -g pnpm` from step 2.
+19. [ ] **Quick disable without page reload**
+    1. Popup toggle "Enabled on boosty.to", saved in `chrome.storage.local`.
+    2. Content scripts react to the change at once.
+       1. Off: stop observers, remove our players, restore every original player.
+       2. On: mount our players again.
+    3. Optional keyboard shortcut through `chrome.commands`.
+    4. Extension disabled or reloaded in `chrome://extensions`:
+       1. The orphaned content script notices the lost connection.
+       2. It restores the original players by itself.
+    5. A new use case for the scenario.

@@ -59,7 +59,7 @@ Rules for every step:
    1. hls.js engine; progressive MP4 fallback.
    2. UI from an existing library (choose in an ADR).
    3. Quality, speed, volume, fullscreen, PiP, keyboard shortcuts.
-8. [ ] **Recovery state machine**
+8. [x] **Recovery state machine**
    1. Pure TypeScript, fully unit tested.
    2. Network retries with backoff; offline and online handling.
    3. Stall watchdog; media error recovery; skip broken segments.

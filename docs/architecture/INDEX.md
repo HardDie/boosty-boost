@@ -6,4 +6,5 @@
 | 002 | [Playback engine](002-playback-engine.md)                | Accepted |
 | 003 | [Updates via GitHub Releases and a Go helper](003-updates-github-releases-helper.md) | Accepted |
 | 004 | [Boosty post API client](004-boosty-post-api-client.md)  | Accepted |
+| 005 | [Playback recovery state machine](005-playback-recovery-state-machine.md) | Accepted |
 | 006 | [Local settings and watch positions](006-local-settings-watch-positions.md) | Accepted |

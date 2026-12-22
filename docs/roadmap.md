@@ -115,7 +115,7 @@ Rules for every step:
        1. The orphaned content script notices the lost connection.
        2. It restores the original players by itself.
     5. A new use case for the scenario.
-20. [ ] **Same server-side behavior as the original player**
+20. [x] **Same server-side behavior as the original player**
     1. Capture the original player's network traffic on the test video.
        1. Playlists, segments, headers, query parameters.
        2. View counters, watch-time or stats pings to Boosty and the CDN.

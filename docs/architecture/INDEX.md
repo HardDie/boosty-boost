@@ -10,3 +10,4 @@
 | 006 | [Local settings and watch positions](006-local-settings-watch-positions.md) | Accepted |
 | 007 | [Helper native messaging protocol](007-helper-native-messaging-protocol.md) | Accepted |
 | 008 | [Player detection and mounting](008-player-detection-and-mounting.md) | Accepted |
+| 009 | [Server-side traffic parity](009-server-side-traffic-parity.md) | Accepted |

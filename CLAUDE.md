@@ -40,6 +40,7 @@ boosty-boost/
 4. Unit tests sit next to the code as `*.test.ts`.
 5. `helper/` exists since roadmap step 3.
 6. `extension/src/popup/`: popup parts other than updates (the on/off switch).
+7. `extension/src/parity/`: Boosty pings and request rules (ADR 009).
 
 ## 3. Docs
 
@@ -122,6 +123,9 @@ To be filled by the scaffold steps.
 4. Recovery logic stays pure TypeScript, testable without a browser.
 5. Go helper: strict `golangci-lint`, table tests, `httptest` fakes.
 6. A step is done when lint, typecheck and tests pass.
+7. The player follows ADR 009 request rules.
+   1. Use `REQUEST_POLICY` and `hlsRequestConfig` from `src/parity/`.
+   2. Call the parity client on play, progress, pause, seek, end.
 
 ## 6. Commit rules
 

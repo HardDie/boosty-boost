@@ -1,0 +1,88 @@
+# Roadmap: Boosty Boost
+
+Source of requirements: [ideas.md](ideas.md).
+
+Rules for every step:
+
+1. One step is one task and one commit.
+2. A step is done when lint, typecheck and tests pass.
+3. A step updates its docs: ADRs, use cases, `CLAUDE.md`.
+4. Mark the step `[x]` when it is done.
+5. Commits carry no AI attribution lines.
+
+## Steps
+
+1. [ ] **Project docs baseline**
+   1. `CLAUDE.md`: project summary, commands, layout, commit rule.
+   2. `README.md`: short user guide placeholder.
+   3. `docs/architecture/INDEX.md` and first ADRs.
+      1. WXT + pnpm + strict TypeScript.
+      2. hls.js as the playback engine, MP4 fallback.
+      3. Updates through GitHub Releases and a Go native-messaging helper.
+   4. `docs/use-cases/INDEX.md` with planned use cases.
+2. [ ] **Extension scaffold**
+   1. `extension/`: pnpm, WXT, Chrome MV3.
+   2. Strict `tsconfig`, ESLint `strictTypeChecked`, Prettier.
+   3. Vitest with jsdom and coverage thresholds.
+   4. Fixed extension ID through the manifest `key`.
+   5. Empty content script on `https://boosty.to/*`.
+3. [ ] **Go helper scaffold**
+   1. `helper/`: Go module, `cmd/boosty-boost-helper`.
+   2. Strict `golangci-lint` config.
+   3. A first table test.
+4. [ ] **CI**
+   1. GitHub Actions: lint, typecheck, unit tests, build.
+   2. Helper tests on Windows, macOS and Linux.
+5. [ ] **Boosty API client**
+   1. Fetch post JSON, parse `ok_video` blocks with a runtime schema.
+   2. Pick HLS, DASH and MP4 URLs; handle `failoverHost`.
+   3. Refresh URLs on demand (expired or IP-bound links).
+   4. Unit tests on anonymized fixtures.
+6. [ ] **Page detection and mounting**
+   1. Find Boosty video players with a `MutationObserver`.
+   2. Handle single-page navigation.
+   3. Stop and hide the original player.
+   4. Mount our player in a Shadow DOM.
+   5. Toggle back to the original player.
+7. [ ] **Player core**
+   1. hls.js engine; progressive MP4 fallback.
+   2. UI from an existing library (choose in an ADR).
+   3. Quality, speed, volume, fullscreen, PiP, keyboard shortcuts.
+8. [ ] **Recovery state machine**
+   1. Pure TypeScript, fully unit tested.
+   2. Network retries with backoff; offline and online handling.
+   3. Stall watchdog; media error recovery; skip broken segments.
+   4. Refresh links on HTTP 403 or 410 and resume at the same position.
+9. [ ] **Error overlay and diagnostics**
+   1. Plain summary plus technical details.
+   2. Toasts for non-fatal errors; Retry button for fatal ones.
+   3. Event log with "Copy details".
+10. [ ] **Buffer and speed stats**
+    1. Buffered ranges on the seek bar.
+    2. Seconds ahead, download speed, quality and bitrate.
+    3. Green, yellow, red health indicator.
+11. [ ] **Persistent settings**
+    1. Watch position per video in `chrome.storage.local`.
+    2. Speed, quality and volume remembered.
+12. [ ] **Download**
+    1. Quality picker using MP4 links.
+    2. Fresh links right before download; `chrome.downloads`.
+13. [ ] **Update checker and popup**
+    1. Daily GitHub Releases check; badge.
+    2. Popup with version, changelog, "Update" button.
+    3. Guided update without the helper.
+14. [ ] **Go helper: update logic**
+    1. Native messaging protocol.
+    2. GitHub release download, SHA-256 check.
+    3. Atomic folder swap with rollback.
+15. [ ] **Helper install and one-click update**
+    1. `install.ps1` (Windows) and `install.sh` (macOS, Linux).
+    2. Native messaging host registration per OS.
+    3. Extension calls the helper, then `chrome.runtime.reload()`.
+16. [ ] **Release pipeline**
+    1. Tag `vX.Y.Z` builds the extension zip and helper binaries.
+    2. SHA-256 checksums attached to the release.
+17. [ ] **End-to-end tests and manual check**
+    1. Playwright with the built extension in Chromium.
+    2. Simulated network loss and expired links.
+    3. Manual check on the test video.

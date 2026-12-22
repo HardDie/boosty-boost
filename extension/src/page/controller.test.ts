@@ -13,7 +13,7 @@ import {
   stubMedia,
   useFixture,
 } from "./__fixtures__/dom";
-import { type PageHandle, startPage } from "./controller";
+import { KEPT_ATTRIBUTE, type PageHandle, startPage } from "./controller";
 import * as barrel from "./index";
 import { HIDDEN_ATTRIBUTE } from "./mount";
 import { RETURN_ATTRIBUTE } from "./return-button";
@@ -225,6 +225,63 @@ describe("startPage", () => {
     expect(signals[0]?.aborted).toBe(true);
   });
 
+  describe("keeps Boosty's player without access (roadmap step 26)", () => {
+    function noAccessFetch(): ReturnType<typeof vi.fn<FetchFn>> {
+      return vi.fn<FetchFn>(() =>
+        Promise.resolve(new Response(JSON.stringify(loadFixture("post-no-access.json")))),
+      );
+    }
+
+    beforeEach(() => {
+      setUrl(POST_URL);
+      useFixture("post-page.html");
+    });
+
+    it("restores the original at once, with no error box and no way back", async () => {
+      const video = attachShadowVideo(document);
+      start(false, noAccessFetch());
+      const [original] = findPlayerRoots(document);
+      expect(hosts()).toHaveLength(1);
+      await flush();
+      expect(hosts()).toEqual([]);
+      expect(original?.hasAttribute(HIDDEN_ATTRIBUTE)).toBe(false);
+      expect(original?.getAttribute(KEPT_ATTRIBUTE)).toBe("no-access");
+      expect(document.querySelector(`[${RETURN_ATTRIBUTE}]`)).toBeNull();
+      expect(video.muted).toBe(false);
+    });
+
+    it("does not mount again on a rescan; stop clears the mark", async () => {
+      const fetch = noAccessFetch();
+      start(false, fetch);
+      await flush();
+      document.body.append(document.createElement("div"));
+      await flush();
+      expect(hosts()).toEqual([]);
+      expect(fetch).toHaveBeenCalledOnce();
+      page?.stop();
+      expect(document.querySelector(`[${KEPT_ATTRIBUTE}]`)).toBeNull();
+    });
+
+    it("ignores a late call after the player went back", () => {
+      const calls: RenderOptions[] = [];
+      page = startPage({
+        document,
+        window,
+        fetch: fakeFetch(),
+        useOriginalPlayer: () => false,
+        getAccessToken: () => "fake-token",
+        renderPlayer: (_shadow, options) => {
+          calls.push(options);
+        },
+      });
+      expect(calls[0]?.getAccessToken?.()).toBe("fake-token");
+      calls[0]?.onUseOriginal();
+      calls[0]?.onKeepOriginal("no-video");
+      expect(document.querySelector(`[${KEPT_ATTRIBUTE}]`)).toBeNull();
+      expect(document.querySelector(`[${RETURN_ATTRIBUTE}]`)).not.toBeNull();
+    });
+  });
+
   describe("keeps the position when switching players (UC-08 1a)", () => {
     /** Starts with a renderer that records its options. */
     function startRecording(): { calls: RenderOptions[]; original: HTMLElement } {
@@ -342,6 +399,7 @@ describe("startPage", () => {
 
   it("exports the public API from the barrel", () => {
     expect(barrel.startPage).toBe(startPage);
+    expect(barrel.KEPT_ATTRIBUTE).toBe(KEPT_ATTRIBUTE);
     expect(typeof barrel.createPlayerDetector).toBe("function");
     expect(typeof barrel.watchUrl).toBe("function");
   });

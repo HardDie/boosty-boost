@@ -150,7 +150,7 @@ Rules for every step:
     2. To the original player: start it at our position, only if simple and robust.
 25. [x] **Frame rate in the quality label**
     1. Stats line shows e.g. "720p60 · 1.9 Mbit/s".
-26. [ ] **Paid posts for subscribers**
+26. [x] **Paid posts for subscribers**
     1. Post API calls send `Authorization: Bearer <token>` from the `auth` cookie, like Boosty.
        1. Read the cookie at each call; the site refreshes the token.
        2. On 401: read the cookie again and retry once.

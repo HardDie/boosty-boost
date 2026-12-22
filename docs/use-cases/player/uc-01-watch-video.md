@@ -18,12 +18,14 @@
 
 ## Alternative scenarios and errors
 
-* **3a. No video data:** Our box says why and offers "Use Boosty player".
+* **3a. Post data cannot load (network, HTTP, bad data):** Our box says why and offers "Use Boosty player".
 * **7a. DASH cannot play or is missing:** Player tries HLS, then MP4.
 * **2a. Single-page navigation:** Detection runs again on the new post.
 * **7b. Controls:** Play, seek bar, volume, time, quality and speed menu, PiP, fullscreen.
 * **7c. Keyboard:** Keys work while focus is inside the player (UC-07).
 * **7d. Playback fails:** The recovery machine retries; a status line says what happens (UC-02).
+* **3b. Paid post, viewer signed in and subscribed:** The post request carries the viewer's token; the video plays in our player.
+* **3c. No access, or no playable video in the post:** Boosty's player comes back at once; no error box, no switch button.
 
 ## Postconditions
 

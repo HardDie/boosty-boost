@@ -34,6 +34,7 @@ async function mount(download?: DownloadRequester) {
     fetch,
     signal: abort.signal,
     onUseOriginal: () => undefined,
+    onKeepOriginal: () => undefined,
   });
   return { shadow, fetch, abort };
 }

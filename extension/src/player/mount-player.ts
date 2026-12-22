@@ -192,6 +192,7 @@ function build(
     refreshVideo(options.target.blog, options.target.postId, video.id, {
       fetch: options.fetch,
       ...(options.apiBase === undefined ? {} : { apiBase: options.apiBase }),
+      ...(options.getAccessToken === undefined ? {} : { getAccessToken: options.getAccessToken }),
     });
   const session = createSession({
     engine,

@@ -25,6 +25,7 @@
 * **3a. Quality missing in the fresh data:** Error message; no download starts.
 * **5b. Background refuses the request:** Error toast in the player.
   * Link host is not `*.okcdn.ru`, or the file name is unsafe.
+* **4b. Paid post:** Fresh links are fetched with the viewer's token, as for playback.
 
 ## Postconditions
 

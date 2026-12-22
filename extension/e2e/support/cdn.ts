@@ -13,6 +13,8 @@ export interface CdnRequest {
   /** The `Range` header, if any; the player must never send one (ADR 009). */
   readonly range: string | null;
   readonly cookie: boolean;
+  /** True when an `Authorization` header came; the CDN must never get one (ADR 009). */
+  readonly authorization: boolean;
   readonly time: number;
 }
 

@@ -1,0 +1,44 @@
+{
+  "id": "11111111-2222-4333-8444-555555555555",
+  "intId": 10000001,
+  "title": "Paid post with one video",
+  "price": 0,
+  "hasAccess": false,
+  "isBlocked": false,
+  "isDeleted": false,
+  "isPublished": true,
+  "isRecord": false,
+  "isWaitingVideo": false,
+  "signedQuery": "",
+  "createdAt": 1796380020,
+  "publishTime": 1796380020,
+  "updatedAt": 1796988466,
+  "data": [],
+  "teaser": [
+    {
+      "type": "image",
+      "id": "00000000-0000-4000-8000-0000000000aa",
+      "url": "https://images.boosty.to/image/00000000-0000-4000-8000-0000000000aa",
+      "width": 995,
+      "height": 1080,
+      "size": 1000,
+      "rendition": "",
+      "isInvalid": null
+    }
+  ],
+  "contentCounters": [
+    { "type": "ok_video", "size": 0, "count": 1 },
+    { "type": "text", "size": 0, "count": 11 }
+  ],
+  "subscriptionLevel": {
+    "id": 100001,
+    "name": "Level two",
+    "price": 2.57,
+    "currencyPrices": { "RUB": 200, "USD": 2.57, "EUR": 2.4 },
+    "isLimited": false,
+    "isHidden": false,
+    "isArchived": false,
+    "deleted": false,
+    "data": []
+  }
+}

@@ -117,6 +117,17 @@ Use option 1.
     11. `startAt` wins over the saved position unless it is past the duration.
     12. Every mount reads the original first, so turning the extension on also continues.
     13. Every DOM and media access is guarded; a failure only drops the hand-off.
+15. No access or no video keeps Boosty's player (roadmap step 26).
+    1. `no-access` from the API, a missing video, or one without links.
+    2. The renderer calls `RenderOptions.onKeepOriginal(reason)`.
+    3. The controller restores the original at once: no error box.
+    4. No "Use Boosty Boost player" button; ours cannot play it.
+    5. It stays original until it leaves the DOM.
+    6. The original gets `data-boosty-boost-kept="no-access"` or `"no-video"`.
+    7. That attribute is the quiet log; there is no console output.
+    8. Network, HTTP and payload errors still show our box.
+    9. The decision comes after the mount, not before it.
+    10. Reason: waiting for the API first would let the VK player start loading.
 
 ## Consequences
 
@@ -142,6 +153,8 @@ Use option 1.
    2. If it resets `currentTime` on its own start, the original starts elsewhere.
    3. Then drop item 14.2 and keep only the way back.
 8. On the feed the VK player builds its `<video>` on click, so there is nothing to seek.
+9. A kept player shows our "Loading…" box for one API round trip first.
+   1. Boosty shows its player only to viewers with access, so this is rare.
 
 ### Neutral
 

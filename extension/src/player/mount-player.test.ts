@@ -43,6 +43,7 @@ function setup(
     status?: number;
     positions?: Record<string, unknown>;
     startAt?: number;
+    getAccessToken?: () => string | null;
   } = {},
 ) {
   const engine = new FakeEngine();
@@ -79,7 +80,9 @@ function setup(
     fetch,
     signal: abort.signal,
     onUseOriginal,
+    onKeepOriginal: vi.fn(),
     ...(options.startAt === undefined ? {} : { startAt: options.startAt }),
+    ...(options.getAccessToken === undefined ? {} : { getAccessToken: options.getAccessToken }),
   };
   return {
     engine,
@@ -323,6 +326,17 @@ describe("createPlayerRenderer", () => {
     expect(t.fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("sends the viewer's token for fresh links (downloads, refresh)", async () => {
+    const tokens = ["fake-a", "fake-b"];
+    const t = setup({ getAccessToken: () => tokens.shift() ?? null });
+    await t.run();
+    await t.handles[0]?.refreshSource();
+    const auth = t.fetch.mock.calls.map(
+      ([, init]) => (init?.headers as Record<string, string> | undefined)?.["Authorization"],
+    );
+    expect(auth).toEqual(["Bearer fake-a", "Bearer fake-b"]);
+  });
+
   it("fills the stats line and saves its toggle", async () => {
     const t = setup();
     await t.run();
@@ -389,6 +403,7 @@ describe("createPlayerRenderer", () => {
       fetch: t.fetch,
       signal: t.abort.signal,
       onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
       apiBase: "https://api.boosty.to",
     });
     expect(t.shadow.querySelector("video")?.hasAttribute("poster")).toBe(false);

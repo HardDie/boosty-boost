@@ -4,7 +4,7 @@ import { seekOriginal, takeOriginalPosition, validPosition } from "./handoff";
 import { type Mount, mountReplacement } from "./mount";
 import { renderPlaceholder } from "./placeholder";
 import { mountReturnButton } from "./return-button";
-import type { FoundPlayer, PlayerRenderer, PlayerTarget, Unsubscribe } from "./types";
+import type { FoundPlayer, KeepReason, PlayerRenderer, PlayerTarget, Unsubscribe } from "./types";
 import { type UrlWatchTarget, watchUrl } from "./url-watcher";
 
 /** Options of {@link startPage}. */
@@ -17,11 +17,16 @@ export interface PageOptions {
   readonly useOriginalPlayer: () => boolean;
   /** Overrides the API origin; for tests. */
   readonly apiBase?: string;
+  /** The viewer's token for post API calls; defaults to the `auth` cookie. */
+  readonly getAccessToken?: () => string | null;
   /** Injected for tests; defaults to the global one. */
   readonly MutationObserver?: typeof MutationObserver;
   /** Fills each mount; defaults to the loading placeholder (tests). */
   readonly renderPlayer?: PlayerRenderer;
 }
+
+/** Marks an original kept because ours cannot play it; the value is the reason. */
+export const KEPT_ATTRIBUTE = "data-boosty-boost-kept";
 
 /** A live replacement of one player. */
 interface Active {
@@ -79,6 +84,7 @@ export function startPage(options: PageOptions): PageHandle {
       kept.delete(element);
       entry.cancelSeek();
       entry.removeButton();
+      element.removeAttribute(KEPT_ATTRIBUTE);
     }
     return entry;
   };
@@ -104,6 +110,26 @@ export function startPage(options: PageOptions): PageHandle {
     });
   };
 
+  /**
+   * No access or no video: the original comes back as it was (roadmap step 26).
+   * It stays until it leaves the DOM; no return button, since ours cannot play it.
+   * The reason sits in `data-boosty-boost-kept`, a quiet log for DevTools.
+   */
+  const keep = (element: HTMLElement, reason: KeepReason): void => {
+    const entry = active.get(element);
+    if (entry === undefined) {
+      return;
+    }
+    dispose(element);
+    element.setAttribute(KEPT_ATTRIBUTE, reason);
+    kept.set(element, {
+      target: entry.target,
+      handed: undefined,
+      cancelSeek: () => undefined,
+      removeButton: () => undefined,
+    });
+  };
+
   /** Mounts ours where the original is; `fallback` is used when it never played. */
   const replace = (element: HTMLElement, target: PlayerTarget, fallback?: number): void => {
     // Read before the mount: suppression may reload the video.
@@ -121,8 +147,12 @@ export function startPage(options: PageOptions): PageHandle {
       onUseOriginal: (position) => {
         restore(element, position);
       },
+      onKeepOriginal: (reason) => {
+        keep(element, reason);
+      },
       ...(startAt === undefined ? {} : { startAt }),
       ...(options.apiBase === undefined ? {} : { apiBase: options.apiBase }),
+      ...(options.getAccessToken === undefined ? {} : { getAccessToken: options.getAccessToken }),
     });
   };
 

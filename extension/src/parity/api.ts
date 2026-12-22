@@ -1,6 +1,9 @@
 import { BOOSTY_API_BASE } from "../boosty/api";
 import type { ClientInfoItem, ParityDeps, ParityViewer } from "./types";
 
+/** Lives in `boosty/auth.ts`; the post API client reads it too. */
+export { readAccessToken } from "../boosty/auth";
+
 /** Path of the resume-position call; `{videoId}` is the block id. */
 export function timecodeUrl(videoId: string, apiBase = BOOSTY_API_BASE): string {
   return `${apiBase}/v1/viewstat/video/${encodeURIComponent(videoId)}/timecode/`;
@@ -123,29 +126,4 @@ export function readClientId(storage: Pick<Storage, "getItem">): string | null {
     value = value.slice(1, -1);
   }
   return value === "" ? null : value;
-}
-
-/**
- * Reads the Boosty access token from the `auth` cookie of boosty.to.
- * The site keeps URL-encoded JSON there: `{"accessToken": "…", …}`.
- * Null when anonymous or unreadable.
- */
-export function readAccessToken(cookie: string): string | null {
-  for (const part of cookie.split(";")) {
-    const [name, ...rest] = part.trim().split("=");
-    if (name !== "auth") {
-      continue;
-    }
-    try {
-      const parsed: unknown = JSON.parse(decodeURIComponent(rest.join("=")));
-      if (typeof parsed === "object" && parsed !== null && "accessToken" in parsed) {
-        const token = parsed.accessToken;
-        return typeof token === "string" && token !== "" ? token : null;
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  }
-  return null;
 }

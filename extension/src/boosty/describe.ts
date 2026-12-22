@@ -13,5 +13,7 @@ export function describeBoostyError(error: BoostyError): string {
       return `Unexpected post data: ${error.message}`;
     case "video-not-found":
       return `Video ${error.videoId} not found in the post`;
+    case "no-access":
+      return "No access to this post";
   }
 }

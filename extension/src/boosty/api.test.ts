@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { loadFixture } from "./__fixtures__/load";
-import { BOOSTY_API_BASE, fetchPost, postApiUrl, refreshVideo } from "./api";
+import { AUTH_RETRY_DELAY_MS, BOOSTY_API_BASE, fetchPost, postApiUrl, refreshVideo } from "./api";
 import * as barrel from "./index";
 import type { BoostyApiDeps, FetchFn } from "./types";
 
@@ -173,7 +173,182 @@ describe("fetchPost", () => {
   });
 });
 
+describe("fetchPost auth (roadmap step 26)", () => {
+  const TOKEN = "fake-token-1";
+
+  function headersOf(fetch: ReturnType<typeof vi.fn>, call: number): unknown {
+    return (fetch.mock.calls[call]?.[1] as RequestInit | undefined)?.headers;
+  }
+
+  it("sends the viewer's token as a bearer header", async () => {
+    const deps = {
+      ...depsReturning(jsonResponse(loadFixture("post-public.json"))),
+      getAccessToken: () => TOKEN,
+    };
+    expect((await fetchPost(BLOG, POST_ID, deps)).ok).toBe(true);
+    expect(headersOf(deps.fetch, 0)).toEqual({
+      Accept: "application/json",
+      Authorization: `Bearer ${TOKEN}`,
+    });
+  });
+
+  it("sends no Authorization when anonymous", async () => {
+    const deps = {
+      ...depsReturning(jsonResponse(loadFixture("post-public.json"))),
+      getAccessToken: () => null,
+    };
+    await fetchPost(BLOG, POST_ID, deps);
+    expect(headersOf(deps.fetch, 0)).toEqual({ Accept: "application/json" });
+  });
+
+  it("reads the token at each call", async () => {
+    const tokens = ["a", "b"];
+    const fetch = vi.fn<FetchFn>(() =>
+      Promise.resolve(jsonResponse(loadFixture("post-public.json"))),
+    );
+    const deps = { fetch, getAccessToken: () => tokens.shift() ?? null };
+    await fetchPost(BLOG, POST_ID, deps);
+    await fetchPost(BLOG, POST_ID, deps);
+    expect(headersOf(fetch, 0)).toMatchObject({ Authorization: "Bearer a" });
+    expect(headersOf(fetch, 1)).toMatchObject({ Authorization: "Bearer b" });
+  });
+
+  it("reads the auth cookie by default", async () => {
+    document.cookie = `auth=${encodeURIComponent(JSON.stringify({ accessToken: "cookie-tok" }))}`;
+    try {
+      const deps = depsReturning(jsonResponse(loadFixture("post-public.json")));
+      await fetchPost(BLOG, POST_ID, deps);
+      expect(headersOf(deps.fetch, 0)).toMatchObject({ Authorization: "Bearer cookie-tok" });
+    } finally {
+      document.cookie = "auth=; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    }
+    expect(barrel.cookieAccessToken()).toBeNull();
+  });
+
+  it("reports no-access for an anonymous answer of a paid post", async () => {
+    const deps = depsReturning(jsonResponse(loadFixture("post-no-access.json")));
+    expect(await fetchPost(BLOG, POST_ID, deps)).toEqual({
+      ok: false,
+      error: { kind: "no-access" },
+    });
+  });
+
+  it("retries a 401 once with the refreshed token", async () => {
+    const tokens = ["old", "new"];
+    const fetch = vi
+      .fn<FetchFn>()
+      .mockResolvedValueOnce(jsonResponse({}, { status: 401, statusText: "Unauthorized" }))
+      .mockResolvedValueOnce(jsonResponse(loadFixture("post-public.json")));
+    const deps = { fetch, getAccessToken: () => tokens.shift() ?? null };
+    expect((await fetchPost(BLOG, POST_ID, deps)).ok).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(headersOf(fetch, 1)).toMatchObject({ Authorization: "Bearer new" });
+  });
+
+  it("waits before the retry when the token did not change", async () => {
+    vi.useFakeTimers();
+    try {
+      let reads = 0;
+      const fetch = vi
+        .fn<FetchFn>()
+        .mockResolvedValueOnce(jsonResponse({}, { status: 401 }))
+        .mockResolvedValueOnce(jsonResponse(loadFixture("post-public.json")));
+      const getAccessToken = (): string => {
+        reads += 1;
+        return reads < 3 ? "same" : "refreshed";
+      };
+      const done = fetchPost(BLOG, POST_ID, { fetch, getAccessToken });
+      await vi.advanceTimersByTimeAsync(AUTH_RETRY_DELAY_MS - 1);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect((await done).ok).toBe(true);
+      expect(headersOf(fetch, 1)).toMatchObject({ Authorization: "Bearer refreshed" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports no-access after a second 401", async () => {
+    const fetch = vi.fn<FetchFn>(() =>
+      Promise.resolve(jsonResponse({}, { status: 401, statusText: "Unauthorized" })),
+    );
+    const deps = { fetch, getAccessToken: () => TOKEN, authRetryDelayMs: 0 };
+    expect(await fetchPost(BLOG, POST_ID, deps)).toEqual({
+      ok: false,
+      error: { kind: "no-access" },
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("passes a network error of the retry through", async () => {
+    const fetch = vi
+      .fn<FetchFn>()
+      .mockResolvedValueOnce(jsonResponse({}, { status: 401 }))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const deps = { fetch, getAccessToken: () => TOKEN, authRetryDelayMs: 0 };
+    expect(await fetchPost(BLOG, POST_ID, deps)).toEqual({
+      ok: false,
+      error: { kind: "network", message: "Failed to fetch" },
+    });
+  });
+
+  it("stops waiting for the retry when aborted", async () => {
+    const controller = new AbortController();
+    const fetch = vi.fn<FetchFn>().mockResolvedValue(jsonResponse({}, { status: 401 }));
+    const done = fetchPost(BLOG, POST_ID, {
+      fetch,
+      getAccessToken: () => TOKEN,
+      signal: controller.signal,
+      authRetryDelayMs: 60_000,
+    });
+    // Fires while the retry waits, long after the first answer.
+    setTimeout(() => {
+      controller.abort();
+    }, 20);
+    expect(await done).toEqual({ ok: false, error: { kind: "aborted" } });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("does not wait when the signal already fired", async () => {
+    const controller = new AbortController();
+    const fetch = vi.fn<FetchFn>(() => {
+      controller.abort();
+      return Promise.resolve(jsonResponse({}, { status: 401 }));
+    });
+    const deps = { fetch, getAccessToken: () => TOKEN, signal: controller.signal };
+    expect(await fetchPost(BLOG, POST_ID, deps)).toEqual({
+      ok: false,
+      error: { kind: "aborted" },
+    });
+  });
+
+  it("never puts the token into an error", async () => {
+    const fetch = vi.fn<FetchFn>().mockRejectedValue(new TypeError("Failed to fetch"));
+    const result = await fetchPost(BLOG, POST_ID, { fetch, getAccessToken: () => TOKEN });
+    expect(JSON.stringify(result)).not.toContain(TOKEN);
+  });
+});
+
 describe("refreshVideo", () => {
+  it("sends the viewer's token for fresh links", async () => {
+    const deps = {
+      ...depsReturning(jsonResponse(loadFixture("post-public.json"))),
+      getAccessToken: () => "fake-token-2",
+    };
+    expect((await refreshVideo(BLOG, POST_ID, VIDEO_ID, deps)).ok).toBe(true);
+    expect((deps.fetch.mock.calls[0]?.[1] as RequestInit).headers).toMatchObject({
+      Authorization: "Bearer fake-token-2",
+    });
+  });
+
+  it("reports no-access when the post is closed now", async () => {
+    const deps = depsReturning(jsonResponse(loadFixture("post-no-access.json")));
+    expect(await refreshVideo(BLOG, POST_ID, VIDEO_ID, deps)).toEqual({
+      ok: false,
+      error: { kind: "no-access" },
+    });
+  });
+
   it("returns fresh sources for the video", async () => {
     const deps = depsReturning(jsonResponse(loadFixture("post-public.json")));
     const result = await refreshVideo(BLOG, POST_ID, VIDEO_ID, deps);
@@ -207,5 +382,7 @@ describe("index", () => {
     expect(typeof barrel.parsePostUrl).toBe("function");
     expect(typeof barrel.extractVideos).toBe("function");
     expect(barrel.OK_VIDEO_TYPE).toBe("ok_video");
+    expect(barrel.AUTH_RETRY_DELAY_MS).toBe(1000);
+    expect(typeof barrel.readAccessToken).toBe("function");
   });
 });

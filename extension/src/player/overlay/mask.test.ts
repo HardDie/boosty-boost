@@ -32,6 +32,15 @@ describe("maskText", () => {
     expect(maskText("Authorization: Bearer abc.def")).toBe("Authorization: Bearer ***");
   });
 
+  it.each([
+    ['{"Authorization":"Bearer eyJ.fake"}', '{"Authorization":"Bearer ***"}'],
+    ['{"authorization": "eyJ.fake"}', '{"authorization": "***"}'],
+    ["Authorization: eyJ.fake next", "Authorization: *** next"],
+    ["authorization=eyJ.fake", "authorization=***"],
+  ])("masks the Authorization value in %s", (input, expected) => {
+    expect(maskText(input)).toBe(expected);
+  });
+
   it("leaves plain text alone", () => {
     expect(maskText("Network lost, retrying in 4 s (a=b)")).toBe(
       "Network lost, retrying in 4 s (a=b)",

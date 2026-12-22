@@ -16,6 +16,7 @@ Early releases for personal use. Chrome only; Windows first, macOS and Linux wor
 - Video download in a chosen quality.
 - Update button for new GitHub releases.
 - Backup video server: by hand, or by itself when the main one fails or is slow.
+- Paid posts play when you are signed in to boosty.to and subscribed; otherwise Boosty's player stays.
 
 ## Keyboard shortcuts
 

@@ -212,6 +212,29 @@ describe("mountErrorUi", () => {
     expect((t.q(".bb-diag-text") as HTMLTextAreaElement).hidden).toBe(true);
   });
 
+  it("never copies the viewer's token (roadmap step 26)", async () => {
+    const token = "eyJfake.viewer.token";
+    const copy = vi.fn(() => Promise.resolve());
+    const t = setup(copy);
+    t.events.emit("log", {
+      at: 0,
+      level: "warn",
+      message: `GET /post Authorization: Bearer ${token}`,
+    });
+    t.events.emit("log", { at: 1, level: "warn", message: `headers {"authorization":"${token}"}` });
+    t.events.emit(
+      "error",
+      showError({ details: { detail: `Failed with Authorization: ${token}` } }),
+    );
+    t.q(".bb-diag-toggle").click();
+    t.q(".bb-diag-copy").click();
+    await Promise.resolve();
+    const [text] = copy.mock.calls[0] as unknown as [string];
+    expect(text).toContain("Bearer ***");
+    expect(text).not.toContain(token);
+    expect(t.q(".bb-diag-log").textContent).not.toContain(token);
+  });
+
   it("shows the report to copy by hand when the clipboard is denied", async () => {
     const t = setup(() => Promise.reject(new Error("denied")));
     t.events.emit("error", showError({ details: { retryInMs: 1000 } }));

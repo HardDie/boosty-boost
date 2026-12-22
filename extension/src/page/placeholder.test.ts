@@ -42,6 +42,7 @@ describe("renderPlaceholder", () => {
       fetch,
       signal: new AbortController().signal,
       onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
     });
     expect(text(shadow, ".status")).toBe(LOADING_TEXT);
     expect(text(shadow, ".title")).toBe("");
@@ -64,6 +65,7 @@ describe("renderPlaceholder", () => {
       fetch: vi.fn<FetchFn>().mockResolvedValue(json(loadFixture("post-public.json"))),
       signal: new AbortController().signal,
       onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
       apiBase: "http://localhost",
     });
     expect(text(shadow, ".title")).toMatch(/^Большая/);
@@ -82,6 +84,7 @@ describe("renderPlaceholder", () => {
       fetch: vi.fn<FetchFn>().mockResolvedValue(json(body)),
       signal: new AbortController().signal,
       onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
     });
     expect(text(shadow, ".title")).toBe("Post title");
   });
@@ -99,20 +102,9 @@ describe("renderPlaceholder", () => {
       fetch: vi.fn<FetchFn>().mockResolvedValue(json(body)),
       signal: new AbortController().signal,
       onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
     });
     expect(text(shadow, ".title")).toBe("");
-  });
-
-  it("says so when the video is not in the post", async () => {
-    const shadow = shadowRoot();
-    await renderPlaceholder(shadow, {
-      target: { ...TARGET, videoId: "00000000-0000-0000-0000-000000000000" },
-      fetch: vi.fn<FetchFn>().mockResolvedValue(json(loadFixture("post-public.json"))),
-      signal: new AbortController().signal,
-      onUseOriginal: vi.fn(),
-    });
-    expect(text(shadow, ".status")).toBe("No video found in this post");
-    expect(shadow.querySelector(".status")?.hasAttribute("data-error")).toBe(true);
   });
 
   it("shows the API error in plain words", async () => {
@@ -122,6 +114,7 @@ describe("renderPlaceholder", () => {
       fetch: vi.fn<FetchFn>().mockResolvedValue(json({}, 404)),
       signal: new AbortController().signal,
       onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
     });
     expect(text(shadow, ".status")).toBe("Could not load the video: HTTP 404 Not Found");
     expect(shadow.querySelector(".status")?.hasAttribute("data-error")).toBe(true);
@@ -135,6 +128,7 @@ describe("renderPlaceholder", () => {
       fetch: () => Promise.reject(new DOMException("stop", "AbortError")),
       signal: abort.signal,
       onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
     });
     abort.abort();
     await done;
@@ -149,10 +143,80 @@ describe("renderPlaceholder", () => {
       fetch: vi.fn<FetchFn>().mockResolvedValue(json(loadFixture("post-public.json"))),
       signal: new AbortController().signal,
       onUseOriginal,
+      onKeepOriginal: vi.fn(),
     });
     shadow.querySelector("button")?.click();
     expect(onUseOriginal).toHaveBeenCalledOnce();
     await done;
+  });
+});
+
+describe("renderPlaceholder without access (roadmap step 26)", () => {
+  it("keeps Boosty's player for an anonymous answer without the video", async () => {
+    const shadow = shadowRoot();
+    const onKeepOriginal = vi.fn();
+    const loaded = await renderPlaceholder(shadow, {
+      target: TARGET,
+      fetch: vi.fn<FetchFn>().mockResolvedValue(json(loadFixture("post-no-access.json"))),
+      signal: new AbortController().signal,
+      onUseOriginal: vi.fn(),
+      onKeepOriginal,
+    });
+    expect(loaded).toBeUndefined();
+    expect(onKeepOriginal).toHaveBeenCalledOnce();
+    expect(onKeepOriginal).toHaveBeenCalledWith("no-access");
+    expect(shadow.querySelector("[data-error]")).toBeNull();
+  });
+
+  it("sends the viewer's token and plays the paid video", async () => {
+    const fetch = vi.fn<FetchFn>().mockResolvedValue(json(loadFixture("post-public.json")));
+    const loaded = await renderPlaceholder(shadowRoot(), {
+      target: TARGET,
+      fetch,
+      signal: new AbortController().signal,
+      onUseOriginal: vi.fn(),
+      onKeepOriginal: vi.fn(),
+      getAccessToken: () => "fake-token",
+    });
+    expect(loaded?.video.id).toBe(VIDEO_ID);
+    expect(fetch.mock.calls[0]?.[1]?.headers).toEqual({
+      Accept: "application/json",
+      Authorization: "Bearer fake-token",
+    });
+  });
+
+  it("keeps Boosty's player when the video is not in the post", async () => {
+    const shadow = shadowRoot();
+    const onKeepOriginal = vi.fn();
+    await renderPlaceholder(shadow, {
+      target: { ...TARGET, videoId: "00000000-0000-0000-0000-000000000000" },
+      fetch: vi.fn<FetchFn>().mockResolvedValue(json(loadFixture("post-public.json"))),
+      signal: new AbortController().signal,
+      onUseOriginal: vi.fn(),
+      onKeepOriginal,
+    });
+    expect(onKeepOriginal).toHaveBeenCalledWith("no-video");
+    expect(shadow.querySelector("[data-error]")).toBeNull();
+  });
+
+  it("keeps Boosty's player when the video has no links yet", async () => {
+    const onKeepOriginal = vi.fn();
+    const body = postWith((post) => {
+      for (const block of post.data) {
+        if (block["type"] === "ok_video") {
+          block["playerUrls"] = [{ type: "dash", url: "" }];
+        }
+      }
+    });
+    const loaded = await renderPlaceholder(shadowRoot(), {
+      target: TARGET,
+      fetch: vi.fn<FetchFn>().mockResolvedValue(json(body)),
+      signal: new AbortController().signal,
+      onUseOriginal: vi.fn(),
+      onKeepOriginal,
+    });
+    expect(loaded).toBeUndefined();
+    expect(onKeepOriginal).toHaveBeenCalledWith("no-video");
   });
 });
 
@@ -163,6 +227,7 @@ describe("describeBoostyError", () => {
     [{ kind: "http", status: 500, statusText: "" }, "HTTP 500"],
     [{ kind: "invalid-payload", message: "bad" }, "Unexpected post data: bad"],
     [{ kind: "video-not-found", videoId: "v1" }, "Video v1 not found in the post"],
+    [{ kind: "no-access" }, "No access to this post"],
   ])("describes %j", (error, expected) => {
     expect(describeBoostyError(error)).toBe(expected);
   });

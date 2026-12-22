@@ -20,6 +20,14 @@
 7. `failoverHost` names a second CDN host.
 8. Boosty can change the payload at any time.
 9. Recovery logic must react to failures without parsing strings.
+10. Paid posts, checked anonymously on 2026-12-22 (roadmap step 26).
+    1. The post call answers 200 with `hasAccess: false` and `data: []`.
+    2. `teaser` holds a preview image and text; no video block.
+    3. `contentCounters` still lists one `ok_video`.
+    4. A wrong token gets the same anonymous answer, not 401.
+    5. Boosty's site sends `Authorization: Bearer <accessToken>` on API calls.
+    6. The token is `accessToken` in the `auth` cookie (URL-encoded JSON).
+    7. On 401 the site refreshes the token, then repeats the call.
 
 ## Considered options
 
@@ -44,7 +52,7 @@ Use option 1.
    1. Only `https://boosty.to/{blog}/posts/{uuid}`.
    2. Query and hash are ignored.
 3. `fetchPost` takes an injected `fetch`.
-   1. No auth header; paid posts are out of scope.
+   1. Auth header as in item 10.
    2. Optional `AbortSignal` and API base.
    3. Returns `{ ok: true, value }` or `{ ok: false, error }`.
 4. `BoostyError` kinds:
@@ -53,6 +61,7 @@ Use option 1.
    3. `http`: non-2xx status.
    4. `invalid-payload`: not JSON, or schema failed.
    5. `video-not-found`: refreshed post lacks the video id.
+   6. `no-access`: `hasAccess: false`, or 401 after the retry (item 10).
 5. The schema checks only the fields we use.
    1. A broken `ok_video` block fails the whole post.
    2. Other block types pass unchecked.
@@ -72,6 +81,17 @@ Use option 1.
    1. Documentation IPs (`192.0.2.x`) replace real ones.
    2. `sig` and tokens are fake.
    3. Comments, user and reactions are trimmed.
+10. Auth for paid posts (roadmap step 26).
+    1. `fetchPost` and `refreshVideo` send `Authorization: Bearer <token>`.
+    2. The token comes from an injected `getAccessToken`.
+    3. Default: `readAccessToken(document.cookie)`, read at each call.
+    4. No token, no header: anonymous viewers stay as before.
+    5. On 401 the token is read again and the call repeats once.
+    6. The same token waits 1 s first (`AUTH_RETRY_DELAY_MS`), so the site can refresh it.
+    7. A second 401 is `no-access`.
+    8. `readAccessToken` lives in `boosty/auth.ts`; `parity` re-exports it.
+    9. Only post calls get it; CDN and stats rules stay as in ADR 009.
+    10. Errors keep only messages; the token never reaches them.
 
 ## Consequences
 
@@ -85,7 +105,8 @@ Use option 1.
 
 1. A stricter field we rely on may break on a Boosty change.
 2. MP4 heights are nominal; real frame size can differ.
-3. Paid posts need auth; not handled yet.
+3. Paid posts depend on the `auth` cookie format; a change makes us anonymous.
+   1. Then paid posts keep Boosty's player (ADR 008, item 15).
 
 ### Neutral
 

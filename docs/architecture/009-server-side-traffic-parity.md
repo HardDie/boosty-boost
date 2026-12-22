@@ -46,6 +46,9 @@
    1. Common headers: `X-App: web`, `X-From-Id`, `X-Locale`, `X-Referer: ""`.
    2. `X-From-Id` is the device UUID in local storage `_clientId`.
    3. `Authorization: Bearer` only when signed in, never on stats calls.
+   4. Bundle check, 2026-12-22: the site adds it to every `api.boosty.to` call.
+   5. Except token endpoints, `/stat/founder_client_info/`, stat logs, phone auth and graphite.
+   6. On 401 the site refreshes the token and repeats the call.
 8. Resume position: `PUT /v1/viewstat/video/{videoId}/timecode/`.
    1. Form body `time_code=<whole seconds>`.
    2. First play: at once (`0`).
@@ -182,6 +185,11 @@ Use option 1.
    3. Automatic switches: once per outage, or once per 10 min when slow.
    4. Retry budget of 6 is unchanged; a switch adds no request of its own.
    5. Downloads (8) stay on the main host.
+10. Post API calls (roadmap step 26, ADR 004 item 10).
+    1. `Authorization: Bearer <token>` when signed in, as the site sends.
+    2. Fresh links for refresh and downloads carry it too.
+    3. One retry on 401; the site does one too.
+    4. Client stats and the CDN still never get it.
 
 ## Consequences
 

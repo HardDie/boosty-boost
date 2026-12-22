@@ -32,10 +32,15 @@ const STYLE = `
 button { font: inherit; padding: 4px 12px; cursor: pointer; }
 `;
 
+function isPlayable(video: VideoSource): boolean {
+  return video.dash !== undefined || video.hls !== undefined || video.mp4.length > 0;
+}
+
 /**
  * Fills `shadow` with the loading view: title, a status line and a
  * "Use Boosty player" button. The player replaces it once the post loads.
  * Resolves with the video, or `undefined` when it failed or the signal fired.
+ * No access or no playable video calls `onKeepOriginal` instead of an error.
  */
 export async function renderPlaceholder(
   shadow: ShadowRoot,
@@ -65,8 +70,13 @@ export async function renderPlaceholder(
     fetch: options.fetch,
     signal: options.signal,
     ...(options.apiBase === undefined ? {} : { apiBase: options.apiBase }),
+    ...(options.getAccessToken === undefined ? {} : { getAccessToken: options.getAccessToken }),
   });
   if (options.signal.aborted) {
+    return undefined;
+  }
+  if (!result.ok && result.error.kind === "no-access") {
+    options.onKeepOriginal("no-access");
     return undefined;
   }
   if (!result.ok) {
@@ -76,9 +86,9 @@ export async function renderPlaceholder(
   }
   const videos = extractVideos(result.value);
   const video = videoId === undefined ? videos[0] : videos.find((v) => v.id === videoId);
-  if (video === undefined) {
-    status.textContent = "No video found in this post";
-    status.setAttribute("data-error", "");
+  if (video === undefined || !isPlayable(video)) {
+    // Another kind of player, or a video still processing: Boosty's player knows it.
+    options.onKeepOriginal("no-video");
     return undefined;
   }
   title.textContent = video.title === "" ? (result.value.title ?? "") : video.title;

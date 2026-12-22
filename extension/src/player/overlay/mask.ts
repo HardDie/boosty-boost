@@ -13,12 +13,15 @@ export function isSecretParam(name: string): boolean {
 
 const QUERY_PARAM = /([?&])([^=&\s#"'<>?]+)=([^&\s#"'<>]*)/g;
 const BEARER = /\bBearer\s+[^\s"']+/gi;
+/** `Authorization: x`, `"authorization":"x"`; a `Bearer` value is left to {@link BEARER}. */
+const AUTH_HEADER = /\b(authorization)(["']?\s*[:=]\s*["']?)(?!Bearer\s)([^\s"',;}&]+)/gi;
 
-/** Masks secret query values and bearer tokens anywhere in `text`. */
+/** Masks secret query values, bearer tokens and `Authorization` values anywhere in `text`. */
 export function maskText(text: string): string {
   return text
     .replace(QUERY_PARAM, (match, sep: string, name: string) =>
       isSecretParam(name) ? `${sep}${name}=***` : match,
     )
-    .replace(BEARER, "Bearer ***");
+    .replace(BEARER, "Bearer ***")
+    .replace(AUTH_HEADER, (_match, name: string, sep: string) => `${name}${sep}***`);
 }

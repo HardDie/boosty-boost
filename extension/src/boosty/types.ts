@@ -47,7 +47,9 @@ export type BoostyError =
   | { readonly kind: "aborted" }
   | { readonly kind: "http"; readonly status: number; readonly statusText: string }
   | { readonly kind: "invalid-payload"; readonly message: string }
-  | { readonly kind: "video-not-found"; readonly videoId: string };
+  | { readonly kind: "video-not-found"; readonly videoId: string }
+  /** The viewer may not see the post: `hasAccess: false`, or 401 twice. */
+  | { readonly kind: "no-access" };
 
 /** Outcome of a Boosty API call; errors are values, never thrown. */
 export type BoostyResult<T> =
@@ -63,4 +65,11 @@ export interface BoostyApiDeps {
   readonly signal?: AbortSignal;
   /** Overrides `https://api.boosty.to`; for tests. */
   readonly apiBase?: string;
+  /**
+   * The viewer's access token, read at each call; null when anonymous.
+   * Defaults to the `auth` cookie of the page.
+   */
+  readonly getAccessToken?: () => string | null;
+  /** Wait before the 401 retry when the token did not change; default 1000 ms. */
+  readonly authRetryDelayMs?: number;
 }

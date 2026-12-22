@@ -1,4 +1,4 @@
-export { startPage } from "./controller";
+export { KEPT_ATTRIBUTE, startPage } from "./controller";
 export type { PageHandle, PageOptions } from "./controller";
 export { createPlayerDetector } from "./detector";
 export type { DetectorOptions, PlayerDetector } from "./detector";
@@ -24,6 +24,7 @@ export { collectVideos, suppressVideos } from "./suppress";
 export type { Release } from "./suppress";
 export type {
   FoundPlayer,
+  KeepReason,
   PlayerRenderer,
   PlayerTarget,
   RenderOptions,

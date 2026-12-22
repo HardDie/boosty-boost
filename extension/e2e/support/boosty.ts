@@ -15,6 +15,8 @@ export const SECOND_VIDEO_ID = "e61e41f3-7fd4-4387-a9fe-783f791f1d87";
 export const POST_URL = `https://boosty.to/${BLOG}/posts/${POST_ID}`;
 export const FEED_URL = `https://boosty.to/${BLOG}`;
 export const CLIENT_ID = "e2e00000-0000-4000-8000-000000000001";
+/** Fake viewer token of the `auth` cookie (roadmap step 26). */
+export const FAKE_TOKEN = "e2e-fake-access-token";
 
 /** One captured Boosty stat request (ADR 009, items 8 and 9). */
 export interface StatRequest {
@@ -55,6 +57,12 @@ function page(fixture: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Boosty</title></head><body>${html}${ORIGINAL_PLAYER_SHIM}</body></html>`;
 }
 
+/** The sanitized anonymous answer of a paid post (`hasAccess: false`). */
+function noAccessJson(postId: string): unknown {
+  const raw = readFileSync(join(SRC, "boosty", "__fixtures__", "post-no-access.json"), "utf8");
+  return { ...(JSON.parse(raw) as object), id: postId };
+}
+
 function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers()["origin"];
   return origin === undefined
@@ -75,6 +83,13 @@ export class FakeBoosty {
   readonly stats: StatRequest[] = [];
   /** Post API calls, in order; each one signs links with a new generation. */
   readonly postCalls: string[] = [];
+  /** `Authorization` header of each post API call; undefined when none came. */
+  readonly postAuth: (string | undefined)[] = [];
+  /**
+   * Paid posts: links only for `Authorization: Bearer <token>`.
+   * Other calls get the anonymous answer (`hasAccess: false`, empty `data`).
+   */
+  paidToken: string | undefined;
   /** Media faults; return undefined to serve normally. */
   fault: FaultHook | undefined;
   /** Delay before a CDN answer, ms (a slow server); undefined answers at once. */
@@ -167,8 +182,13 @@ export class FakeBoosty {
     if (post !== null && request.method() === "GET") {
       const postId = post[2] ?? "";
       const known = postId === POST_ID || postId === SECOND_POST_ID;
-      const body = known ? JSON.stringify(this.postJson(postId)) : "{}";
+      const auth = request.headers()["authorization"];
+      const allowed = this.paidToken === undefined || auth === `Bearer ${this.paidToken}`;
+      const body = !known
+        ? "{}"
+        : JSON.stringify(allowed ? this.postJson(postId) : noAccessJson(postId));
       this.postCalls.push(postId);
+      this.postAuth.push(auth);
       await route.fulfill({
         status: known ? 200 : 404,
         contentType: "application/json",
@@ -207,6 +227,7 @@ export class FakeBoosty {
       bytes: url.searchParams.get("bytes"),
       range: headers["range"] ?? null,
       cookie: headers["cookie"] !== undefined,
+      authorization: headers["authorization"] !== undefined,
       time: Date.now(),
     };
     this.cdn.push(record);

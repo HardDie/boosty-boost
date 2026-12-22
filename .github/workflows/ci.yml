@@ -58,6 +58,8 @@ jobs:
           name: extension-zip
           path: extension/.output/*.zip
           if-no-files-found: error
+          # WXT writes to `.output/`; the action skips dot folders by default.
+          include-hidden-files: true
 
   e2e:
     name: Extension e2e

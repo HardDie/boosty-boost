@@ -1,3 +1,4 @@
+import { bindTheme } from "../shared/theme";
 import { HOST_ATTRIBUTE } from "./selectors";
 import { suppressVideos } from "./suppress";
 
@@ -40,6 +41,8 @@ export function mountReplacement(original: HTMLElement, options: MountOptions = 
   host.setAttribute(HOST_ATTRIBUTE, "");
   host.setAttribute("style", HOST_STYLE);
   const shadow = host.attachShadow({ mode: "open" });
+  // Follows Boosty's light or dark theme (ADR 011).
+  const unbindTheme = bindTheme(host, options.MutationObserver);
   original.after(host);
 
   let restored = false;
@@ -52,6 +55,7 @@ export function mountReplacement(original: HTMLElement, options: MountOptions = 
         return;
       }
       restored = true;
+      unbindTheme();
       host.remove();
       if (display === "") {
         original.style.removeProperty("display");

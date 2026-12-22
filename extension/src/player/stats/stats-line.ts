@@ -9,18 +9,24 @@ export const STATS_KEY = "i";
 /** Styles of the stats line; they live in the slot, inside the shadow root. */
 export const STATS_CSS = `
 .bb-stats { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap;
-  padding: 4px 0; color: #444; font-variant-numeric: tabular-nums; }
-.bb-stats-toggle { font: inherit; font-weight: 600; width: 24px; height: 24px; padding: 0;
-  border-radius: 50%; border: 1px solid #888; background: transparent; color: inherit; cursor: pointer; }
-.bb-stats-toggle[data-on] { background: #444; color: #fff; }
+  padding: var(--bb-space-2) 0 var(--bb-space-1); color: var(--bb-muted); font-size: 12px;
+  font-variant-numeric: tabular-nums; }
+.bb-stats-toggle { font: 600 12px/1 var(--bb-font); width: 24px; height: 24px; padding: 0;
+  border-radius: 50%; border: 1px solid var(--bb-border-strong); background: transparent;
+  color: var(--bb-muted); cursor: pointer;
+  transition: color var(--bb-duration), background-color var(--bb-duration), border-color var(--bb-duration); }
+.bb-stats-toggle:hover { color: var(--bb-text); border-color: var(--bb-muted); }
+.bb-stats-toggle:focus-visible { outline: none; box-shadow: var(--bb-focus); }
+.bb-stats-toggle[data-on] { background: var(--bb-chip); color: var(--bb-text); border-color: transparent; }
 .bb-stats-body { display: contents; }
 .bb-stats-body[hidden] { display: none; }
-.bb-health { font-weight: 600; }
-.bb-health[data-level="green"] { color: #2e7d32; }
-.bb-health[data-level="yellow"] { color: #b26a00; }
-.bb-health[data-level="red"] { color: #c62828; }
-.bb-health-hint { flex-basis: 100%; margin: 0; color: #c62828; }
-.bb-health-hint[data-level="yellow"] { color: #b26a00; }
+.bb-health { font-weight: 600; padding: 2px 8px; border-radius: var(--bb-radius-pill);
+  background: var(--bb-chip); color: var(--bb-text); }
+.bb-health[data-level="green"] { color: var(--bb-success); background: var(--bb-success-soft); }
+.bb-health[data-level="yellow"] { color: var(--bb-warning); background: var(--bb-warning-soft); }
+.bb-health[data-level="red"] { color: var(--bb-danger); background: var(--bb-danger-soft); }
+.bb-health-hint { flex-basis: 100%; margin: 0; color: var(--bb-danger); }
+.bb-health-hint[data-level="yellow"] { color: var(--bb-warning); }
 .bb-health-hint:empty { display: none; }
 `;
 

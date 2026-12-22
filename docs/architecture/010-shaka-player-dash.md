@@ -73,6 +73,7 @@ Use option 1.
    3. Bar: play, volume, time, menu (quality, speed), PiP, fullscreen.
    4. Speeds: 0.25 to 4, menu values in `PLAYBACK_RATES`.
    5. Off: Shaka keys, cast, document PiP, media session, context menu.
+   6. Colors and font come from our tokens ([ADR 011](011-visual-design-blend-with-boosty.md)).
 7. Keyboard (`keyboard.ts`) listens on our player box only.
    1. Space and `k` play or pause; `←`/`→` 5 s; `j`/`l` 10 s.
    2. `↑`/`↓` volume; `f` fullscreen; `m` mute; `<`/`>` speed.

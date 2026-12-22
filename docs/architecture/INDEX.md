@@ -12,3 +12,4 @@
 | 008 | [Player detection and mounting](008-player-detection-and-mounting.md) | Accepted |
 | 009 | [Server-side traffic parity](009-server-side-traffic-parity.md) | Accepted |
 | 010 | [Shaka Player with DASH](010-shaka-player-dash.md) | Accepted |
+| 011 | [Visual design: blend with Boosty](011-visual-design-blend-with-boosty.md) | Accepted |

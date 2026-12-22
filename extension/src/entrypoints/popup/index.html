@@ -3,12 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Boosty Boost</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header id="toggle"></header>
-    <main id="app"></main>
+    <header class="brand">
+      <img src="/icon/128.png" alt="" width="32" height="32" />
+      <h1>Boosty Boost</h1>
+    </header>
+    <section id="toggle" class="card" aria-label="On or off"></section>
+    <main id="app" class="card"></main>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

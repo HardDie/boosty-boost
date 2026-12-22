@@ -47,6 +47,7 @@ boosty-boost/
 11. `extension/src/player/stats/`: stats line and buffer health indicator (UC-05).
 12. `extension/e2e/`: Playwright e2e suite; separate from Vitest.
 13. `extension/src/player/backup/`: backup video server policy and button (roadmap step 23).
+14. `extension/src/shared/theme.ts`: design tokens and theme detection ([ADR 011](docs/architecture/011-visual-design-blend-with-boosty.md)).
 
 ## 3. Docs
 
@@ -90,6 +91,8 @@ To be filled by the scaffold steps.
     6. Browsers once: `mise run ext:e2e:browsers`.
     7. Live smoke on the real test post: `mise run ext:e2e:live`; opt-in, never in CI.
     8. Wait on conditions (`expect.poll`, locators); no fixed sleeps.
+13. Icons: edit `src/assets/icon.svg`, then `mise run ext:icons`; commit `public/icon/*.png`.
+14. Styles use the `--bb-*` tokens from `src/shared/theme.ts`; no raw colors for themed parts.
 
 ### 4.2 Helper (`helper/`)
 

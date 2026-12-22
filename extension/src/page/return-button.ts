@@ -1,3 +1,4 @@
+import { bindTheme, themeCss } from "../shared/theme";
 import type { Unsubscribe } from "./types";
 
 /** Marks our host of the "Use Boosty Boost player" button. */
@@ -9,18 +10,14 @@ export const RETURN_TEXT = "Use Boosty Boost player";
 const HOST_STYLE = "display:block;text-align:right;";
 
 const STYLE = `
+${themeCss(":host")}
 button {
-  margin: 6px 0;
-  padding: 3px 10px;
-  font: 13px/1.4 system-ui, sans-serif;
-  color: inherit;
-  background: transparent;
-  border: 1px solid rgba(128, 128, 128, 0.5);
-  border-radius: 4px;
-  cursor: pointer;
-  opacity: 0.75;
+  margin: 6px 0; padding: 4px 10px; font: 500 12px/1.4 var(--bb-font); color: var(--bb-muted);
+  background: transparent; border: 1px solid var(--bb-border); border-radius: var(--bb-radius-md);
+  cursor: pointer; transition: color var(--bb-duration), background-color var(--bb-duration);
 }
-button:hover, button:focus-visible { opacity: 1; }
+button:hover { color: var(--bb-text); background: var(--bb-surface-hover); }
+button:focus-visible { outline: none; color: var(--bb-text); box-shadow: var(--bb-focus); }
 `;
 
 /**
@@ -44,7 +41,9 @@ export function mountReturnButton(original: HTMLElement, onClick: () => void): U
   });
   shadow.append(style, button);
   original.after(host);
+  const unbindTheme = bindTheme(host);
   return () => {
+    unbindTheme();
     host.remove();
   };
 }

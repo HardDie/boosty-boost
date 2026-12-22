@@ -30,6 +30,7 @@
 * **3b. Progress:** Popup shows download %, then "Verifying checksum…", then "Installing…".
 * **3c. Popup closed mid-update:** The background worker keeps the update going and reloads.
 * **2c. Helper silent for 5 s:** Popup shows the helper as unavailable; guided mode stays.
+* **3d. Progress bar:** A bar under the text fills; it runs indeterminate until the size is known.
 
 ## Postconditions
 

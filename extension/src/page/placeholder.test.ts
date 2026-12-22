@@ -51,7 +51,8 @@ describe("renderPlaceholder", () => {
     expect(loaded?.title).toMatch(/^Большая Распаковка!/);
     expect(text(shadow, ".title")).toMatch(/^Большая Распаковка!/);
     expect(text(shadow, ".status")).toBe(LOADING_TEXT);
-    expect(shadow.querySelector("style")).not.toBeNull();
+    expect(shadow.querySelector("style")?.textContent).toContain("--bb-accent");
+    expect(shadow.querySelector(".spinner")?.getAttribute("aria-hidden")).toBe("true");
     expect(fetch).toHaveBeenCalledWith(
       `https://api.boosty.to/v1/blog/pixel_devil/post/${POST_ID}`,
       expect.anything(),

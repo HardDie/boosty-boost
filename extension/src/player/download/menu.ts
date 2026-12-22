@@ -7,14 +7,28 @@ import { downloadChoices } from "./qualities";
 
 /** Styles of the button; scoped by the player's shadow root. */
 export const DOWNLOAD_CSS = `
-.bb-download { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.bb-download button { font: inherit; cursor: pointer; border: 0; border-radius: 4px; color: #fff; }
-.bb-download-toggle { background: #000a; padding: 4px 10px; font-size: 16px; }
-.bb-download-toggle:hover, .bb-download-toggle:focus-visible { background: #000d; }
-.bb-download-menu { display: flex; flex-direction: column; background: #000d; border-radius: 4px; padding: 4px; }
+.bb-download { position: relative; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.bb-download button { font: 500 13px/1.4 var(--bb-font); cursor: pointer; border: 0; color: var(--bb-text); }
+.bb-download .bb-download-toggle {
+  width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.45);
+  font-size: 15px; opacity: 0.85;
+  transition: background-color var(--bb-duration), opacity var(--bb-duration);
+}
+.bb-download-toggle:hover, .bb-download-toggle[aria-expanded="true"] { background: rgba(0, 0, 0, 0.7); opacity: 1; }
+.bb-download-toggle:focus-visible { outline: none; opacity: 1; box-shadow: var(--bb-focus); }
+.bb-download-menu {
+  display: flex; flex-direction: column; min-width: 96px; padding: var(--bb-space-1);
+  background: var(--bb-surface); border: 1px solid var(--bb-border);
+  border-radius: var(--bb-radius-md); box-shadow: var(--bb-shadow);
+}
 .bb-download-menu[hidden] { display: none; }
-.bb-download-menu button { background: transparent; padding: 4px 16px; text-align: right; }
-.bb-download-menu button:hover, .bb-download-menu button:focus-visible { background: #fff3; }
+.bb-download-menu button {
+  background: transparent; padding: 6px 14px; text-align: right; border-radius: var(--bb-radius-sm);
+  font-variant-numeric: tabular-nums;
+}
+.bb-download-menu button:hover, .bb-download-menu button:focus-visible {
+  background: var(--bb-surface-hover); color: var(--bb-accent-text); outline: none;
+}
 .bb-download-menu button:disabled { opacity: 0.5; cursor: default; }
 `;
 

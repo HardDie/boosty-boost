@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { attachShadowVideo, stubMedia, useFixture } from "./__fixtures__/dom";
 import { HIDDEN_ATTRIBUTE, mountReplacement } from "./mount";
+import { DARK_CLASS, THEME_ATTRIBUTE } from "../shared/theme";
 import { HOST_ATTRIBUTE } from "./selectors";
 
 function container(): HTMLElement {
@@ -62,5 +63,17 @@ describe("mountReplacement", () => {
     mountReplacement(original).restore();
     expect(original.style.getPropertyValue("display")).toBe("flex");
     expect(original.style.getPropertyValue("color")).toBe("red");
+  });
+
+  it("follows the page theme until restored", async () => {
+    const mount = mountReplacement(container());
+    expect(mount.host.getAttribute(THEME_ATTRIBUTE)).toBe("light");
+    document.body.classList.add(DARK_CLASS);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mount.host.getAttribute(THEME_ATTRIBUTE)).toBe("dark");
+    mount.restore();
+    document.body.classList.remove(DARK_CLASS);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mount.host.getAttribute(THEME_ATTRIBUTE)).toBe("dark");
   });
 });

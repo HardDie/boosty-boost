@@ -157,7 +157,7 @@ Rules for every step:
     2. No access or no video in the post: keep Boosty's player, no error box.
     3. The token never reaches logs, diagnostics or CDN requests (ADR 009).
     4. Tests: unit, and e2e with a fake API that returns links only with the token.
-27. [ ] **Visual polish: blend with Boosty**
+27. [x] **Visual polish: blend with Boosty**
     1. Shared design tokens: colors, radius, spacing, fonts, light and dark.
     2. Follow Boosty's look: its font, rounded corners, warm orange accent.
     3. Keep our own name and icon; never look like Boosty's official player.

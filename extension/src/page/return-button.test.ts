@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { THEME_ATTRIBUTE } from "../shared/theme";
 import { mountReturnButton, RETURN_ATTRIBUTE, RETURN_TEXT } from "./return-button";
 
 afterEach(() => {
@@ -14,6 +15,8 @@ describe("mountReturnButton", () => {
     const remove = mountReturnButton(original, onClick);
     const host = original.nextElementSibling;
     expect(host?.hasAttribute(RETURN_ATTRIBUTE)).toBe(true);
+    expect(host?.getAttribute(THEME_ATTRIBUTE)).toBe("light");
+    expect(host?.shadowRoot?.querySelector("style")?.textContent).toContain("--bb-accent");
     expect(original.childElementCount).toBe(0);
     const button = host?.shadowRoot?.querySelector("button");
     expect(button?.textContent).toBe(RETURN_TEXT);

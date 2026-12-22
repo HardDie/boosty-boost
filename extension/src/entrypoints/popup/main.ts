@@ -2,9 +2,15 @@ import { browser } from "wxt/browser";
 
 import { mountEnabledToggle } from "@/popup/enabled-toggle";
 import { TOGGLE_ENABLED_COMMAND } from "@/shared/commands";
+import { themeCss } from "@/shared/theme";
 import { createChromeLocalStore, createSettingsStore } from "@/storage";
 import { createPopupDeps, createPopupHelper } from "@/update/chrome";
 import { mountPopup } from "@/update/popup";
+
+// Design tokens (ADR 011); `style.css` uses them.
+const tokens = document.createElement("style");
+tokens.textContent = themeCss(":root");
+document.head.prepend(tokens);
 
 const toggle = document.getElementById("toggle");
 if (toggle !== null) {

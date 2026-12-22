@@ -2,6 +2,8 @@
 
 A Chrome extension that replaces the video player on [boosty.to](https://boosty.to) with a stable one.
 
+![Boosty Boost player in a boosty.to post](docs/images/player-light.png)
+
 ## Status
 
 Early releases for personal use. Chrome only; Windows first, macOS and Linux work too.

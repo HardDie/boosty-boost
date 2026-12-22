@@ -13,5 +13,7 @@ describe("adaptShakaCss", () => {
 
   it("ships our own styles", () => {
     expect(PLAYER_CSS).toContain(".bb-player");
+    expect(PLAYER_CSS).toContain("--bb-accent");
+    expect(PLAYER_CSS).toContain("--shaka-font-family: var(--bb-font)");
   });
 });

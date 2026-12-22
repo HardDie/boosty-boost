@@ -10,7 +10,13 @@ import {
   type HelperUpdateResult,
   type ProgressListener,
 } from "./helper";
-import { EXTENSIONS_PAGE_URL, HELPER_DOCS_URL, mountPopup, type PopupDeps } from "./popup";
+import {
+  EXTENSIONS_PAGE_URL,
+  HELPER_DOCS_URL,
+  mountPopup,
+  type PopupDeps,
+  progressValue,
+} from "./popup";
 
 const available = {
   status: "available" as const,
@@ -213,8 +219,13 @@ describe("mountPopup", () => {
       expect(text("phase")).toBe("Downloading… 0.0 MB");
       h.progress({ stage: "downloading", received: 3145728, total: 0 });
       expect(text("phase")).toBe("Downloading… 3.0 MB");
+      expect(byId("phase-progress")?.hasAttribute("data-indeterminate")).toBe(true);
       h.progress({ stage: "downloading", received: 42, total: 100 });
       expect(text("phase")).toBe("Downloading… 42%");
+      const bar = byId("phase-progress");
+      expect(bar?.getAttribute("role")).toBe("progressbar");
+      expect(bar?.getAttribute("aria-valuenow")).toBe("34");
+      expect(bar?.querySelector<HTMLElement>(".progress-fill")?.style.width).toBe("34%");
       h.progress({ stage: "downloading", received: 200, total: 100 });
       expect(text("phase")).toBe("Downloading… 100%");
       h.progress({ stage: "verifying" });
@@ -293,5 +304,36 @@ describe("mountPopup", () => {
     click("update");
     await flush();
     expect(text("phase")).toBe("Download failed: nope");
+  });
+});
+
+describe("progressValue", () => {
+  it("maps helper stages to a share of the work", () => {
+    expect(progressValue(undefined)).toBeUndefined();
+    expect(progressValue({ stage: "downloading", received: 5, total: 0 })).toBeUndefined();
+    expect(progressValue({ stage: "downloading", received: 50, total: 100 })).toBeCloseTo(0.4);
+    expect(progressValue({ stage: "downloading", received: 300, total: 100 })).toBeCloseTo(0.8);
+    expect(progressValue({ stage: "verifying" })).toBe(0.85);
+    expect(progressValue({ stage: "installing" })).toBe(0.95);
+  });
+});
+
+describe("popup layout", () => {
+  it("marks the status kind, the primary button and the version badge", async () => {
+    await mountPopup(root, makeDeps());
+    expect(byId("status")?.dataset["kind"]).toBe("available");
+    expect(byId("update")?.classList.contains("btn-primary")).toBe(true);
+    expect(byId("check-now")?.classList.contains("btn-secondary")).toBe(true);
+    expect(byId("installed")?.querySelector(".badge")?.textContent).toBe("v1.0.0");
+    expect(byId("helper-status")?.dataset["kind"]).toBe("not-installed");
+  });
+
+  it("puts errors in an alert box", async () => {
+    await mountPopup(root, makeDeps({ download: vi.fn(() => Promise.reject(new Error("nope"))) }));
+    click("update");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const box = byId("phase")?.parentElement;
+    expect(box?.getAttribute("role")).toBe("alert");
+    expect(box?.dataset["kind"]).toBe("error");
   });
 });

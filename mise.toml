@@ -79,6 +79,11 @@ dir = "{{config_root}}/extension"
 tools = { "conda:ffmpeg" = "9.1.0" }
 run = "pnpm e2e:media"
 
+[tasks."ext:icons"]
+description = "Render the extension icon SVG to the committed PNGs (needs ext:e2e:browsers)"
+dir = "{{config_root}}/extension"
+run = "node scripts/icons.ts"
+
 [tasks."ext:check"]
 description = "All extension gates: typecheck, lint, format, coverage"
 dir = "{{config_root}}/extension"

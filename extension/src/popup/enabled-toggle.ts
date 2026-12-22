@@ -35,7 +35,11 @@ export async function mountEnabledToggle(
   const label = doc.createElement("label");
   label.htmlFor = input.id;
   label.className = "switch";
-  label.append(input, doc.createTextNode(` ${ENABLED_LABEL}`));
+  const text = doc.createElement("span");
+  text.className = "switch-text";
+  text.textContent = ENABLED_LABEL;
+  // The checkbox draws itself as a switch track (popup CSS).
+  label.append(text, input);
 
   const hint = doc.createElement("p");
   hint.id = "enabled-hint";

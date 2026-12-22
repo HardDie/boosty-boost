@@ -67,6 +67,24 @@ function progressText(progress: HelperProgress | undefined): string {
   }
 }
 
+/**
+ * Share of the helper update done, 0 to 1; undefined while it is unknown.
+ * Download fills the first 80%, verify and install the rest.
+ */
+export function progressValue(progress: HelperProgress | undefined): number | undefined {
+  if (progress === undefined) {
+    return undefined;
+  }
+  switch (progress.stage) {
+    case "downloading":
+      return progress.total > 0 ? Math.min(1, progress.received / progress.total) * 0.8 : undefined;
+    case "verifying":
+      return 0.85;
+    case "installing":
+      return 0.95;
+  }
+}
+
 function defaultFormatTime(ms: number): string {
   return new Date(ms).toLocaleString();
 }
@@ -98,8 +116,13 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     return node;
   }
 
-  function button(id: string, label: string, onClick: () => void): HTMLButtonElement {
-    const node = el("button", { type: "button", id }, label);
+  function button(
+    id: string,
+    label: string,
+    onClick: () => void,
+    look: "primary" | "secondary" | "link" = "secondary",
+  ): HTMLButtonElement {
+    const node = el("button", { type: "button", id, class: `btn btn-${look}` }, label);
     const kind = state.phase.kind;
     node.disabled = kind === "checking" || kind === "updating" || kind === "updated";
     node.addEventListener("click", onClick);
@@ -123,9 +146,16 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     }
   }
 
+  function statusKind(result: UpdateCheckResult | undefined): string {
+    if (state.phase.kind === "checking") {
+      return "checking";
+    }
+    return result?.status ?? "none";
+  }
+
   function guidedSteps(): HTMLElement {
-    const section = el("section", { id: "guided-steps" });
-    section.append(el("p", {}, "The zip is downloading. Then:"));
+    const section = el("section", { id: "guided-steps", class: "steps" });
+    section.append(el("p", { class: "steps-lead" }, "The zip is downloading. Then:"));
     const list = el("ol");
     list.append(
       el("li", {}, "Unzip it over the extension folder (replace all files)."),
@@ -141,33 +171,76 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
   }
 
   function helperHint(): HTMLElement {
-    const hint = el("p", { id: "helper-hint", class: "hint" });
+    const hint = el("p", { id: "helper-hint", class: "hint callout" });
     hint.append(
       doc.createTextNode("Install the update helper for one-click updates. "),
-      button("helper-docs", "How to install", () => {
-        void deps.openTab(HELPER_DOCS_URL);
-      }),
+      button(
+        "helper-docs",
+        "How to install",
+        () => {
+          void deps.openTab(HELPER_DOCS_URL);
+        },
+        "link",
+      ),
     );
     return hint;
   }
 
+  /** A bar under `#phase`; without a value it runs as indeterminate. */
+  function progressBar(value: number | undefined): HTMLElement {
+    const bar = el("div", {
+      id: "phase-progress",
+      class: "progress",
+      role: "progressbar",
+      "aria-label": "Update progress",
+      "aria-valuemin": "0",
+      "aria-valuemax": "100",
+    });
+    const fill = el("div", { class: "progress-fill" });
+    if (value === undefined) {
+      bar.setAttribute("data-indeterminate", "");
+    } else {
+      const percent = String(Math.round(value * 100));
+      bar.setAttribute("aria-valuenow", percent);
+      fill.style.width = `${percent}%`;
+    }
+    bar.append(fill);
+    return bar;
+  }
+
+  function versionLine(id: string, label: string, version: string): HTMLElement {
+    const line = el("p", { id, class: "version" });
+    line.append(doc.createTextNode(label), el("span", { class: "badge" }, `v${version}`));
+    return line;
+  }
+
   function render(): void {
     const { result, phase } = state;
-    const nodes: Node[] = [
-      el("h1", {}, "Boosty Boost"),
-      el("p", { id: "installed" }, `Installed: v${deps.currentVersion}`),
-      el("p", { id: "status", class: result?.status ?? "none" }, statusText(result)),
-      el("p", { id: "helper-status", class: "hint" }, helperStatusText(state.helper)),
-    ];
-    if (result !== undefined) {
-      nodes.push(
-        el("p", { id: "checked-at", class: "hint" }, `Last check: ${formatTime(result.checkedAt)}`),
-      );
-    }
+    const head = el("div", { class: "card-head" });
+    head.append(
+      el("h2", {}, "Updates"),
+      versionLine("installed", "Installed: ", deps.currentVersion),
+    );
+    const status = el(
+      "p",
+      {
+        id: "status",
+        class: `status ${result?.status ?? "none"}`,
+        "data-kind": statusKind(result),
+      },
+      statusText(result),
+    );
+    status.setAttribute("aria-live", "polite");
+    const nodes: Node[] = [head, status];
 
     if (result?.status === "available") {
       if (result.changelog.trim() !== "") {
-        nodes.push(el("pre", { id: "changelog" }, result.changelog));
+        const notes = el("div", { class: "changelog" });
+        notes.append(
+          el("p", { class: "label" }, "What's new"),
+          el("pre", { id: "changelog", tabindex: "0" }, result.changelog),
+        );
+        nodes.push(notes);
       }
       const target = result.assetUrl;
       if (target === undefined) {
@@ -179,9 +252,14 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
         );
       } else {
         nodes.push(
-          button("update", `Update to v${result.latest}`, () => {
-            void startUpdate(result, target);
-          }),
+          button(
+            "update",
+            `Update to v${result.latest}`,
+            () => {
+              void startUpdate(result, target);
+            },
+            "primary",
+          ),
         );
       }
       if (phase.kind === "downloaded" || phase.kind === "downloading") {
@@ -193,23 +271,52 @@ export async function mountPopup(root: HTMLElement, deps: PopupDeps): Promise<vo
     }
 
     if (phase.kind === "updating") {
-      nodes.push(el("p", { id: "phase" }, progressText(phase.progress)));
+      const box = el("div", { class: "phase-box", "data-kind": "progress" });
+      box.append(
+        el("p", { id: "phase" }, progressText(phase.progress)),
+        progressBar(progressValue(phase.progress)),
+      );
+      nodes.push(box);
     }
     if (phase.kind === "updated") {
-      nodes.push(el("p", { id: "phase" }, `Updated to v${phase.version}. Reloading…`));
+      const box = el("div", { class: "phase-box", "data-kind": "success" });
+      box.append(el("p", { id: "phase" }, `Updated to v${phase.version}. Reloading…`));
+      nodes.push(box);
     }
     if (phase.kind === "failed") {
-      nodes.push(el("p", { id: "phase", class: "error" }, phase.message));
+      const box = el("div", { class: "phase-box", "data-kind": "error", role: "alert" });
+      box.append(el("p", { id: "phase", class: "error" }, phase.message));
+      nodes.push(box);
     }
 
-    nodes.push(
+    const meta = el("div", { class: "meta" });
+    meta.append(
+      el(
+        "p",
+        { id: "helper-status", class: "hint", "data-kind": state.helper.kind },
+        helperStatusText(state.helper),
+      ),
+    );
+    if (result !== undefined) {
+      meta.append(
+        el("p", { id: "checked-at", class: "hint" }, `Last check: ${formatTime(result.checkedAt)}`),
+      );
+    }
+    const actions = el("div", { class: "actions" });
+    actions.append(
       button("check-now", "Check now", () => {
         void checkNow();
       }),
-      button("releases", "All releases", () => {
-        void deps.openTab(RELEASES_PAGE_URL);
-      }),
+      button(
+        "releases",
+        "All releases",
+        () => {
+          void deps.openTab(RELEASES_PAGE_URL);
+        },
+        "link",
+      ),
     );
+    nodes.push(meta, actions);
     root.replaceChildren(...nodes);
   }
 

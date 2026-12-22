@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ACCENT } from "../shared/theme";
 import { UI_CONFIG } from "./ui-config";
 
 describe("UI_CONFIG", () => {
@@ -18,5 +19,11 @@ describe("UI_CONFIG", () => {
     expect(UI_CONFIG.playbackRates.at(-1)).toBe(4);
     expect(UI_CONFIG.playbackRateSliderMin).toBe(0.25);
     expect(UI_CONFIG.playbackRateSliderMax).toBe(4);
+  });
+
+  it("paints the played part of the bars with the accent", () => {
+    expect(UI_CONFIG.seekBarColors.played).toBe(ACCENT);
+    expect(UI_CONFIG.volumeBarColors.level).toBe(ACCENT);
+    expect(UI_CONFIG.playbackRateBarColors.level).toBe(ACCENT);
   });
 });

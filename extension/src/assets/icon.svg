@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Boosty Boost</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a4344"/>
+      <stop offset="1" stop-color="#1f2526"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#bg)"/>
+  <path d="M54 34 L100 64 L54 94 Z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>
+  <g fill="#f15f2c">
+    <rect x="18" y="42" width="24" height="10" rx="5"/>
+    <rect x="12" y="59" width="30" height="10" rx="5"/>
+    <rect x="18" y="76" width="24" height="10" rx="5"/>
+  </g>
+</svg>

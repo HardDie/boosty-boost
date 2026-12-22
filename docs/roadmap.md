@@ -21,6 +21,7 @@ Rules for every step:
    7. Step 19 runs in wave E (needs 6, 11, 13).
    8. Step 20 runs in wave C (research first); step 7 uses its results.
    9. Step 21 runs after steps 9, 10 and 12, before step 17.
+   10. Steps 22, 24 and 25 run in parallel; step 23 runs after step 22.
 8. Each parallel step runs in its own git worktree and branch.
    1. Every step is merged into `main` as one commit.
 
@@ -132,3 +133,18 @@ Rules for every step:
        1. Chrome sends no `timeupdate` when seeking into unbuffered video offline.
        2. Track the seek target in `session.ts` (ADR 010, risk 6).
     2. Download errors use the step 9 toast instead of their own message line.
+22. [ ] **Broken segment far ahead**
+    1. Report the time range of the segment whose append failed, not `currentTime`.
+    2. Retry that segment once; skip only its range if it fails again.
+    3. A bad range ahead is skipped when playback reaches it.
+    4. The `test.fixme` e2e spec becomes a passing test (UC-03).
+23. [ ] **Backup video server (`failoverHost`)**
+    1. Check first that the backup host accepts URLs signed for the main host.
+    2. If it does: switch media requests to it after repeated main-host failures.
+    3. If it does not: record the finding in ADR 009 and stop.
+    4. An e2e spec where the main host fails and the backup works (UC-02 2a).
+24. [ ] **Same position when switching players**
+    1. Back to our player: continue at the original player's position (UC-08 1a).
+    2. To the original player: start it at our position, only if simple and robust.
+25. [ ] **Frame rate in the quality label**
+    1. Stats line shows e.g. "720p60 · 1.9 Mbit/s".

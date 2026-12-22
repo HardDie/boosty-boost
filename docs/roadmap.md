@@ -9,6 +9,17 @@ Rules for every step:
 3. A step updates its docs: ADRs, use cases, `CLAUDE.md`.
 4. Mark the step `[x]` when it is done.
 5. Commits carry no AI attribution lines.
+6. Run order: 1, 2, 18, then 3 to 17.
+   1. Step 18 (mise) was added later; it is appended to keep numbers stable.
+7. Independent steps run in parallel, in waves.
+   1. Wave A: 2, then 18.
+   2. Wave B: 3, 5, 8, 11, 13 (separate modules).
+   3. Wave C: 4, 6, 14.
+   4. Wave D: 7 (needs 5, 6).
+   5. Wave E: 9, 10, 12 (need 7); 15 (needs 13, 14); 16 (needs 4, 14).
+   6. Wave F: 17.
+8. Each parallel step runs in its own git worktree and branch.
+   1. Every step is merged into `main` as one commit.
 
 ## Steps
 
@@ -86,3 +97,9 @@ Rules for every step:
     1. Playwright with the built extension in Chromium.
     2. Simulated network loss and expired links.
     3. Manual check on the test video.
+18. [ ] **Toolchain with mise**
+    1. `mise.toml` at the repo root pins Node, pnpm, Go and golangci-lint.
+    2. mise tasks for every run: install, dev, lint, typecheck, test, build, check.
+    3. Docs and `CLAUDE.md` use `mise run <task>`, not raw commands.
+    4. CI installs tools with `jdx/mise-action` and calls the same tasks.
+    5. Replaces the global `npm install -g pnpm` from step 2.

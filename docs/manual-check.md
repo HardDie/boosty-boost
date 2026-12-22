@@ -93,3 +93,14 @@ Test post: https://boosty.to/pixel_devil/posts/26c93455-3a76-4c9a-b0a1-d4dbb3ab2
 4. Reload the page: it is back on "Main" (choice is per video).
 5. Slow network: DevTools → Network → throttle to "Slow 4G".
    1. After about 20 s of red health, a toast says it switched to the backup server.
+
+## 12. Paid posts (needs a subscription)
+
+1. Sign in to boosty.to with an account that has the subscription.
+2. Open a paid post you can watch: our player plays it.
+3. DevTools → Network → the `/v1/blog/…/post/…` call:
+   1. It sends `Authorization: Bearer …`.
+   2. `okcdn.ru` requests send no `Authorization` and no cookies.
+4. Download a paid video: it starts; the fresh-link call sends the token.
+5. A paid post you cannot watch: Boosty's own page stays as is, no error box.
+6. Press `d`, "Copy details": the report has no token.

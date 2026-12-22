@@ -151,6 +151,11 @@ Use option 1.
     8. The `i` button and key toggle the line; the choice is saved as `showStats`.
     9. Buffered ranges on the seek bar come from Shaka's UI; it works in our shadow root.
     10. The `i` button's label says what a click does: "Show stats" or "Hide stats".
+    11. Frame rate in the quality label (roadmap step 25).
+        1. Comes from the active Shaka video track, rounded (59.94 → 60).
+        2. Above 30 fps it joins the height: "720p60 · 1.9 Mbit/s".
+        3. At 30 fps or less, or when unknown, it is left out: "720p".
+        4. Boosty: 144p–480p are 30 fps, 720p–2160p are 60 fps.
 
 ## Consequences
 

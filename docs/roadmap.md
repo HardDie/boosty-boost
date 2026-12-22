@@ -146,5 +146,5 @@ Rules for every step:
 24. [ ] **Same position when switching players**
     1. Back to our player: continue at the original player's position (UC-08 1a).
     2. To the original player: start it at our position, only if simple and robust.
-25. [ ] **Frame rate in the quality label**
+25. [x] **Frame rate in the quality label**
     1. Stats line shows e.g. "720p60 · 1.9 Mbit/s".

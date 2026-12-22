@@ -118,7 +118,7 @@ export function mountStatsLine(options: StatsLineOptions): Unsubscribe {
     ahead.textContent = `Buffer ${formatSeconds(stats.bufferedAhead)}`;
     speed.textContent = `↓ ${formatBitrate(state.speed)}`;
     speed.title = "Download speed";
-    quality.textContent = formatQuality(stats.height, stats.streamBandwidth);
+    quality.textContent = formatQuality(stats.height, stats.streamBandwidth, stats.frameRate);
   };
 
   const setVisible = (next: boolean): void => {

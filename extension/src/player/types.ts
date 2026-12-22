@@ -42,6 +42,8 @@ export interface EngineStats {
   readonly streamBandwidth: number;
   readonly width: number;
   readonly height: number;
+  /** Frames per second of the playing video, rounded; absent when unknown. */
+  readonly frameRate?: number;
 }
 
 /** Engine events the session needs. */

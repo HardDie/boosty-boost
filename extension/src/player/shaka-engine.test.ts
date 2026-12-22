@@ -4,6 +4,7 @@ import { shakaConfig } from "../parity/policy";
 import type { RangeRequest } from "./request-filter";
 import {
   createShakaEngine,
+  roundFrameRate,
   type ShakaEventLike,
   type ShakaPlayerLike,
   type ShakaVideoTrackLike,
@@ -122,6 +123,44 @@ describe("createShakaEngine", () => {
     expect(engine.buffered()).toEqual([{ start: 0, end: 10 }]);
     await engine.destroy();
     expect(shaka.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("adds the rounded frame rate of the active track", () => {
+    const shaka = new FakeShaka();
+    shaka.tracks = [
+      { height: 360, width: 640, bandwidth: 800, active: false, frameRate: 29.97 },
+      { height: 720, width: 1280, bandwidth: 2000, active: true, frameRate: 59.94 },
+    ];
+    const engine = createShakaEngine(shaka, shakaConfig());
+    expect(engine.stats().frameRate).toBe(60);
+    shaka.tracks = shaka.tracks.map((track) => ({ ...track, active: !track.active }));
+    expect(engine.stats().frameRate).toBe(30);
+  });
+
+  it("omits an unknown frame rate", () => {
+    const shaka = new FakeShaka();
+    expect(engine(shaka)).not.toHaveProperty("frameRate");
+    shaka.tracks = [{ height: 720, width: 1280, bandwidth: 2000, active: true, frameRate: null }];
+    expect(engine(shaka)).not.toHaveProperty("frameRate");
+    shaka.tracks = [];
+    expect(engine(shaka)).not.toHaveProperty("frameRate");
+
+    function engine(fake: FakeShaka) {
+      return createShakaEngine(fake, shakaConfig()).stats();
+    }
+  });
+
+  it.each([
+    [29.97, 30],
+    [59.94, 60],
+    [23.976, 24],
+    [25, 25],
+    [null, undefined],
+    [undefined, undefined],
+    [0, undefined],
+    [Number.NaN, undefined],
+  ])("rounds the frame rate %s to %s", (input, expected) => {
+    expect(roundFrameRate(input)).toBe(expected);
   });
 
   it("lists one quality per height", () => {

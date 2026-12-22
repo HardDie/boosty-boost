@@ -83,6 +83,14 @@ describe("mountStatsLine", () => {
     expect(t.q(".bb-health-hint").textContent).toBe("");
   });
 
+  it("shows a frame rate above 30 in the quality", () => {
+    const t = setup();
+    t.emit(stats({ frameRate: 60 }));
+    expect(t.q(".bb-stats-quality").textContent).toBe("720p60 · 1.9 Mbit/s");
+    t.emit(stats({ frameRate: 30 }));
+    expect(t.q(".bb-stats-quality").textContent).toBe("720p · 1.9 Mbit/s");
+  });
+
   it("shows the hint when downloads are slower than playback", () => {
     const t = setup();
     for (let i = 0; i < UPGRADE_SAMPLES; i++) {

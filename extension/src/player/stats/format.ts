@@ -22,11 +22,21 @@ export function formatSeconds(seconds: number): string {
   return seconds < 10 ? `${seconds.toFixed(1)} s` : `${String(Math.round(seconds))} s`;
 }
 
-/** Quality and its bitrate: "720p · 1.9 Mbit/s". */
-export function formatQuality(height: number, bitsPerSecond: number): string {
+/** Frame rates up to this are not shown in the label (YouTube-style). */
+export const PLAIN_FRAME_RATE = 30;
+
+/**
+ * Quality and its bitrate: "720p · 1.9 Mbit/s".
+ * A frame rate above {@link PLAIN_FRAME_RATE} joins the height: "720p60 · 1.9 Mbit/s".
+ */
+export function formatQuality(height: number, bitsPerSecond: number, frameRate?: number): string {
   const bitrate = formatBitrate(bitsPerSecond);
   if (!Number.isFinite(height) || height <= 0) {
     return bitrate;
   }
-  return `${String(Math.round(height))}p · ${bitrate}`;
+  const fps =
+    frameRate !== undefined && Number.isFinite(frameRate) && frameRate > PLAIN_FRAME_RATE
+      ? String(Math.round(frameRate))
+      : "";
+  return `${String(Math.round(height))}p${fps} · ${bitrate}`;
 }

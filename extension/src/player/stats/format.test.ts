@@ -41,4 +41,20 @@ describe("formatQuality", () => {
     expect(formatQuality(0, 1_900_000)).toBe("1.9 Mbit/s");
     expect(formatQuality(Number.NaN, Number.NaN)).toBe(UNKNOWN_TEXT);
   });
+
+  it.each([
+    [720, 60, "720p60 · 1.9 Mbit/s"],
+    [2160, 60, "2160p60 · 1.9 Mbit/s"],
+    [1080, 50, "1080p50 · 1.9 Mbit/s"],
+    [480, 30, "480p · 1.9 Mbit/s"],
+    [360, 25, "360p · 1.9 Mbit/s"],
+    [720, undefined, "720p · 1.9 Mbit/s"],
+    [720, Number.NaN, "720p · 1.9 Mbit/s"],
+  ])("shows %ip at %s fps as %s", (height, frameRate, expected) => {
+    expect(formatQuality(height, 1_900_000, frameRate)).toBe(expected);
+  });
+
+  it("drops the frame rate with an unknown height", () => {
+    expect(formatQuality(0, 1_900_000, 60)).toBe("1.9 Mbit/s");
+  });
 });

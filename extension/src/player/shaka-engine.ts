@@ -17,6 +17,8 @@ export interface ShakaVideoTrackLike {
   readonly bandwidth: number;
   readonly height: number | null;
   readonly width: number | null;
+  /** Frames per second from the manifest; null or absent when unknown. */
+  readonly frameRate?: number | null;
 }
 
 type ShakaListener = (event: ShakaEventLike) => void;
@@ -71,6 +73,14 @@ function trackOf(
   );
 }
 
+/** Whole frames per second (29.97 → 30, 59.94 → 60); undefined when unknown. */
+export function roundFrameRate(frameRate: number | null | undefined): number | undefined {
+  if (typeof frameRate !== "number" || !Number.isFinite(frameRate) || frameRate <= 0) {
+    return undefined;
+  }
+  return Math.round(frameRate);
+}
+
 /**
  * Wraps a Shaka player as an {@link Engine} (ADR 010).
  * Applies the request config and the `bytes=` query filter (ADR 009).
@@ -119,11 +129,15 @@ export function createShakaEngine(player: ShakaPlayerLike, config: ShakaRequestC
     },
     stats: () => {
       const stats = player.getStats();
+      const frameRate = roundFrameRate(
+        player.getVideoTracks().find((track) => track.active)?.frameRate,
+      );
       return {
         estimatedBandwidth: stats.estimatedBandwidth,
         streamBandwidth: stats.streamBandwidth,
         width: stats.width,
         height: stats.height,
+        ...(frameRate === undefined ? {} : { frameRate }),
       };
     },
     buffered: () => player.getBufferedInfo().total.map(({ start, end }) => ({ start, end })),

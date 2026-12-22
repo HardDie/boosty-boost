@@ -34,7 +34,7 @@ boosty-boost/
 └── .github/workflows/  # CI and release
 ```
 
-1. `extension/` and `helper/` do not exist yet.
+1. `extension/` and `helper/` both exist.
 2. Roadmap steps 2 and 3 create them.
 3. `extension/` exists since roadmap step 2.
 4. Unit tests sit next to the code as `*.test.ts`.

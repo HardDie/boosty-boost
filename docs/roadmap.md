@@ -51,7 +51,7 @@ Rules for every step:
    2. Pick HLS, DASH and MP4 URLs; handle `failoverHost`.
    3. Refresh URLs on demand (expired or IP-bound links).
    4. Unit tests on anonymized fixtures.
-6. [ ] **Page detection and mounting**
+6. [x] **Page detection and mounting**
    1. Find Boosty video players with a `MutationObserver`.
    2. Handle single-page navigation.
    3. Stop and hide the original player.

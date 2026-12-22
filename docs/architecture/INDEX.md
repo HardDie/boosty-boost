@@ -8,3 +8,4 @@
 | 004 | [Boosty post API client](004-boosty-post-api-client.md)  | Accepted |
 | 005 | [Playback recovery state machine](005-playback-recovery-state-machine.md) | Accepted |
 | 006 | [Local settings and watch positions](006-local-settings-watch-positions.md) | Accepted |
+| 008 | [Player detection and mounting](008-player-detection-and-mounting.md) | Accepted |

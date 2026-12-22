@@ -20,7 +20,8 @@ boosty-boost/
 ├── extension/          # TypeScript, WXT, pnpm
 │   ├── src/
 │   │   ├── entrypoints/    # content script, popup, background
-│   │   ├── boosty/         # post API client, page detection
+│   │   ├── boosty/         # post API client
+│   │   ├── page/           # player detection and mounting
 │   │   ├── player/         # hls.js wrapper, recovery state machine, UI
 │   │   ├── storage/        # positions and settings
 │   │   └── update/         # GitHub release checker, helper client

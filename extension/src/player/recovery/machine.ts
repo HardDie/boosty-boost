@@ -517,6 +517,9 @@ function handle(state: RecoveryState, event: RecoveryEvent, ctx: RecoveryContext
       return onPause(state);
     case "progress":
       return onProgress(state, ctx, event.currentTime);
+    case "seek":
+      // Only the kept position moves: a seek is not playback (ADR 005, 13.4).
+      return stay({ ...state, position: event.position });
     case "networkError":
       return onNetworkError(state, ctx, event);
     case "mediaError":
@@ -553,6 +556,7 @@ function logLevel(event: RecoveryEvent, to: Phase): LogLevel {
     case "play":
     case "pause":
     case "progress":
+    case "seek":
     case "stallTick":
     case "online":
     case "retryTimerFired":
@@ -565,7 +569,7 @@ function logLevel(event: RecoveryEvent, to: Phase): LogLevel {
 /**
  * One step of the machine.
  * Returns the next state and the commands to run, in order.
- * A `log` action comes first, except for `progress` and `stallTick` events that change nothing visible.
+ * A `log` action comes first, except for `progress`, `seek` and `stallTick` events that change nothing visible.
  */
 export function transition(
   state: RecoveryState,
@@ -575,7 +579,7 @@ export function transition(
   const result = handle(state, event, ctx);
   const from = state.phase;
   const to = result.state.phase;
-  const quiet = event.type === "progress" || event.type === "stallTick";
+  const quiet = event.type === "progress" || event.type === "seek" || event.type === "stallTick";
   if (quiet && from === to && result.actions.length === 0) {
     return result;
   }

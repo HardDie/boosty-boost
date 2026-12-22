@@ -147,6 +147,8 @@ function describeEvent(event: RecoveryEvent): string {
       return `link refresh failed${event.reason === undefined ? "" : `: ${event.reason}`}`;
     case "progress":
       return `progress ${formatTime(event.currentTime)}`;
+    case "seek":
+      return `seek to ${formatTime(event.position)}`;
     case "loaded":
     case "playing":
     case "play":

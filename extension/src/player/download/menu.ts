@@ -1,12 +1,9 @@
 // Download button and quality menu in `slots.actions` (roadmap step 12, UC-09).
 import type { BoostyResult, Mp4Quality, VideoSource } from "../../boosty/types";
-import type { Unsubscribe } from "../types";
+import type { Notify, Unsubscribe } from "../types";
 import type { DownloadRequester } from "./client";
 import { startDownload } from "./flow";
 import { downloadChoices } from "./qualities";
-
-/** How long "Download started" stays, milliseconds. */
-export const SUCCESS_MESSAGE_MS = 4000;
 
 /** Styles of the button; scoped by the player's shadow root. */
 export const DOWNLOAD_CSS = `
@@ -19,9 +16,6 @@ export const DOWNLOAD_CSS = `
 .bb-download-menu button { background: transparent; padding: 4px 16px; text-align: right; }
 .bb-download-menu button:hover, .bb-download-menu button:focus-visible { background: #fff3; }
 .bb-download-menu button:disabled { opacity: 0.5; cursor: default; }
-.bb-download-message { margin: 0; max-width: 260px; padding: 2px 8px; border-radius: 4px; background: #000d; }
-.bb-download-message[hidden] { display: none; }
-.bb-download-message[data-error] { color: #ff8a80; }
 `;
 
 /** What {@link mountDownloadMenu} needs. */
@@ -34,6 +28,8 @@ export interface DownloadMenuOptions {
   readonly title: string;
   readonly refresh: () => Promise<BoostyResult<VideoSource>>;
   readonly request: DownloadRequester;
+  /** Shows a toast of the error UI (roadmap step 9). */
+  readonly notify: Notify;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -70,30 +66,12 @@ export function mountDownloadMenu(options: DownloadMenuOptions): Unsubscribe {
   menu.setAttribute("role", "menu");
   menu.setAttribute("aria-label", "Download quality");
   menu.hidden = true;
-  const message = element(doc, "p", "bb-download-message");
-  message.setAttribute("role", "status");
-  message.hidden = true;
-  box.append(toggle, menu, message);
+  box.append(toggle, menu);
   options.slot.append(style, box);
 
   let busy = false;
-  let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
   const items = (): HTMLButtonElement[] => [...menu.querySelectorAll("button")];
-
-  const showMessage = (text: string, error: boolean): void => {
-    if (hideTimer !== undefined) {
-      clearTimeout(hideTimer);
-      hideTimer = undefined;
-    }
-    message.textContent = text;
-    message.hidden = text === "";
-    if (error) {
-      message.setAttribute("data-error", "");
-    } else {
-      message.removeAttribute("data-error");
-    }
-  };
 
   const close = (): void => {
     menu.hidden = true;
@@ -108,17 +86,14 @@ export function mountDownloadMenu(options: DownloadMenuOptions): Unsubscribe {
     for (const item of items()) {
       item.disabled = true;
     }
-    showMessage("Getting a fresh link…", false);
+    options.notify("Getting a fresh link…", "info");
     const outcome = await startDownload(quality, options);
     busy = false;
     close();
     if (outcome.ok) {
-      showMessage(`Download started: ${outcome.filename}`, false);
-      hideTimer = setTimeout(() => {
-        showMessage("", false);
-      }, SUCCESS_MESSAGE_MS);
+      options.notify(`Download started: ${outcome.filename}`, "info");
     } else {
-      showMessage(outcome.error, true);
+      options.notify(outcome.error, "error");
     }
   };
 
@@ -139,7 +114,6 @@ export function mountDownloadMenu(options: DownloadMenuOptions): Unsubscribe {
     );
     menu.hidden = false;
     toggle.setAttribute("aria-expanded", "true");
-    showMessage("", false);
     items()[0]?.focus({ preventScroll: true });
   };
 
@@ -187,9 +161,6 @@ export function mountDownloadMenu(options: DownloadMenuOptions): Unsubscribe {
   view?.addEventListener("pointerdown", onOutside, true);
 
   return () => {
-    if (hideTimer !== undefined) {
-      clearTimeout(hideTimer);
-    }
     toggle.removeEventListener("click", onToggle);
     box.removeEventListener("keydown", onKeyDown);
     view?.removeEventListener("pointerdown", onOutside, true);

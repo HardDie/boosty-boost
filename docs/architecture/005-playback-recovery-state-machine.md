@@ -59,6 +59,7 @@ Use option 1.
    4. `stallTick`, `offline`, `online`.
    5. `retryTimerFired{timerId}`, `linksRefreshed`, `linksRefreshFailed{reason?}`.
    6. `userRetry`.
+   7. `seek{position}`: the viewer's seek target.
 5. Output actions.
    1. `scheduleRetry{timerId, delayMs, attempt, maxAttempts}`.
    2. `reloadSource{position, autoplay}`.
@@ -107,12 +108,16 @@ Use option 1.
     1. `progress` keeps `position`; reloads use the newest one.
     2. `wantsPlay` follows `play`, `pause` and `playing`.
     3. Every reload passes `autoplay: wantsPlay`.
+    4. `seek` moves `position` only.
+       1. It is not progress: no success, no watchdog reset.
+       2. A seek during an outage has no `progress`; reloads still use the target.
 14. Adapter duties (roadmap step 7).
     1. Send `pause` only for viewer pauses, not for its own reloads.
     2. Suppress `progress` until the reload seek reached `position`.
     3. Ignore a `retryTimerFired` it cannot match; the machine also checks `timerId`.
     4. Send `stallTick` about once a second.
     5. The Shaka adapter is `session.ts`; mapping in ADR 010, items 8 to 10.
+    6. Send `seek` with `currentTime` on every viewer `seeking`.
 15. Texts.
     1. `showError.summary` comes from `messages.summarize`.
     2. Example: "Network lost, retrying in 4 s (attempt 3 of 10)".

@@ -510,6 +510,11 @@ export function createSession(options: SessionOptions): Session {
         return;
       }
       seekFrom ??= lastTime;
+      // Offline, a seek into unbuffered video sends no timeupdate (ADR 010, risk 6).
+      const target = media.currentTime;
+      if (Number.isFinite(target)) {
+        dispatch({ type: "seek", position: target });
+      }
       if (seekTimer !== undefined) {
         clock.clearTimeout(seekTimer);
       }

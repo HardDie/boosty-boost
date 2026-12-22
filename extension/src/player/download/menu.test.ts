@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BoostyResult, VideoSource } from "../../boosty/types";
 import type { DownloadResponse } from "../../download/protocol";
 import type { DownloadRequester } from "./client";
-import { DOWNLOAD_CSS, mountDownloadMenu, SUCCESS_MESSAGE_MS } from "./menu";
+import type { Notify } from "../types";
+import { DOWNLOAD_CSS, mountDownloadMenu } from "./menu";
 
 const VIDEO: VideoSource = {
   id: "v1",
@@ -55,12 +56,14 @@ function setup(
   const request = vi.fn<DownloadRequester>(
     options.reply ?? (() => Promise.resolve({ ok: true, downloadId: 1 })),
   );
+  const notify = vi.fn<Notify>();
   const dispose = mountDownloadMenu({
     slot,
     source: () => options.video ?? VIDEO,
     title: "Stream",
     refresh,
     request,
+    notify,
   });
   const q = (selector: string): HTMLElement => {
     const node = shadow.querySelector<HTMLElement>(selector);
@@ -75,9 +78,10 @@ function setup(
     refresh,
     request,
     dispose,
+    notify,
+    last: () => notify.mock.lastCall,
     toggle: () => q(".bb-download-toggle") as HTMLButtonElement,
     menu: () => q(".bb-download-menu"),
-    message: () => q(".bb-download-message"),
     items: () => [...shadow.querySelectorAll<HTMLButtonElement>(".bb-download-item")],
   };
 }
@@ -100,7 +104,7 @@ describe("mountDownloadMenu", () => {
     expect(t.toggle().getAttribute("aria-label")).toBe("Download");
     expect(t.toggle().getAttribute("aria-expanded")).toBe("false");
     expect(t.menu().hidden).toBe(true);
-    expect(t.message().hidden).toBe(true);
+    expect(t.notify).not.toHaveBeenCalled();
   });
 
   it("adds nothing without MP4 files", () => {
@@ -121,14 +125,13 @@ describe("mountDownloadMenu", () => {
   });
 
   it("downloads the fresh link of the chosen quality", async () => {
-    vi.useFakeTimers();
     const t = setup();
     t.toggle().click();
     t.items()[1]?.click();
-    expect(t.message().textContent).toBe("Getting a fresh link…");
+    expect(t.last()).toEqual(["Getting a fresh link…", "info"]);
     expect(t.items().every((item) => item.disabled)).toBe(true);
     await vi.waitFor(() => {
-      expect(t.message().textContent).toBe("Download started: Stream [144p].mp4");
+      expect(t.last()).toEqual(["Download started: Stream [144p].mp4", "info"]);
     });
     expect(t.refresh).toHaveBeenCalledTimes(1);
     expect(t.request).toHaveBeenCalledTimes(1);
@@ -137,9 +140,7 @@ describe("mountDownloadMenu", () => {
       filename: "Stream [144p].mp4",
     });
     expect(t.menu().hidden).toBe(true);
-    expect(t.message().hasAttribute("data-error")).toBe(false);
-    vi.advanceTimersByTime(SUCCESS_MESSAGE_MS);
-    expect(t.message().hidden).toBe(true);
+    expect(t.notify).toHaveBeenCalledTimes(2);
   });
 
   it("ignores clicks while a download is being prepared", async () => {
@@ -166,13 +167,10 @@ describe("mountDownloadMenu", () => {
     t.toggle().click();
     t.items()[0]?.click();
     await vi.waitFor(() => {
-      expect(t.message().textContent).toBe("Fresh link failed: Network error: offline");
+      expect(t.last()).toEqual(["Fresh link failed: Network error: offline", "error"]);
     });
-    expect(t.message().hasAttribute("data-error")).toBe(true);
     expect(t.request).not.toHaveBeenCalled();
-    t.toggle().click();
-    expect(t.message().hidden).toBe(true);
-    expect(t.message().hasAttribute("data-error")).toBe(false);
+    expect(t.shadow.querySelector(".bb-download-message")).toBeNull();
   });
 
   it("shows a refused download", async () => {
@@ -182,7 +180,7 @@ describe("mountDownloadMenu", () => {
     t.toggle().click();
     t.items()[0]?.click();
     await vi.waitFor(() => {
-      expect(t.message().textContent).toBe("Download refused: unknown sender");
+      expect(t.last()).toEqual(["Download refused: unknown sender", "error"]);
     });
   });
 
@@ -222,16 +220,14 @@ describe("mountDownloadMenu", () => {
   });
 
   it("removes itself and its listeners", async () => {
-    vi.useFakeTimers();
     const t = setup();
     t.toggle().click();
     t.items()[0]?.click();
     await vi.waitFor(() => {
-      expect(t.message().textContent).toMatch(/^Download started/);
+      expect(t.last()?.[0]).toMatch(/^Download started/);
     });
     t.dispose();
     expect(t.slot.childElementCount).toBe(0);
     document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    vi.advanceTimersByTime(SUCCESS_MESSAGE_MS);
   });
 });

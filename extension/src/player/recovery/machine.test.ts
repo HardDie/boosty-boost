@@ -208,6 +208,16 @@ describe("loading and playback", () => {
     expect(state.phase).toBe("playing");
   });
 
+  it.each(["playing", "paused", "recovering", "stalled", "offline", "failed"] as const)(
+    "seek in %s only moves the kept position",
+    (phase) => {
+      const before = inPhase(phase);
+      const { state, actions } = run(before, [[{ type: "seek", position: 1434 }, 99]]);
+      expect(state).toEqual({ ...before, position: 1434 });
+      expect(actions).toEqual([]);
+    },
+  );
+
   it("progress while paused (a seek) only moves the position", () => {
     const { state } = run(pausedAt(100), [{ type: "progress", currentTime: 300 }]);
     expect(state).toMatchObject({ phase: "paused", position: 300 });

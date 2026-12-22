@@ -5,7 +5,7 @@
 import type { Clock } from "../../storage/clock";
 import { formatTime } from "../recovery/messages";
 import type { Session } from "../session";
-import type { PlayerLogEntry, ShowErrorAction, Unsubscribe } from "../types";
+import type { Notify, PlayerLogEntry, ShowErrorAction, ToastLevel, Unsubscribe } from "../types";
 import { OVERLAY_CSS } from "./css";
 import { buildReport, formatEntry } from "./report";
 import { createRingBuffer } from "./ring-buffer";
@@ -39,6 +39,30 @@ export interface ErrorUiOptions {
   readonly toastMs?: number;
 }
 
+/** A mounted error UI. */
+export interface ErrorUi {
+  /** Shows a toast; other parts of the player use it too (downloads). */
+  readonly notify: Notify;
+  /** Removes the UI; safe to call twice. */
+  readonly dispose: Unsubscribe;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** A wrench, so the button differs from the stats "i" (roadmap step 21). */
+const WRENCH_PATH =
+  "M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z";
+
+function wrenchIcon(doc: Document): SVGSVGElement {
+  const svg = doc.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = doc.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", WRENCH_PATH);
+  svg.append(path);
+  return svg;
+}
+
 async function clipboardWrite(text: string): Promise<void> {
   await navigator.clipboard.writeText(text);
 }
@@ -55,8 +79,8 @@ function isEditable(target: EventTarget | undefined): boolean {
   );
 }
 
-/** Mounts the error UI; the returned function removes it. */
-export function mountErrorUi(options: ErrorUiOptions): Unsubscribe {
+/** Mounts the error UI into its slot. */
+export function mountErrorUi(options: ErrorUiOptions): ErrorUi {
   const { slot, root, session, clock } = options;
   const doc = slot.ownerDocument;
   const toastMs = options.toastMs ?? TOAST_MS;
@@ -102,7 +126,9 @@ export function mountErrorUi(options: ErrorUiOptions): Unsubscribe {
   toasts.setAttribute("role", "status");
   toasts.setAttribute("aria-live", "polite");
 
-  const toggle = button("bb-diag-toggle", "i", "Diagnostics (d)");
+  const toggle = button("bb-diag-toggle", "", "Diagnostics");
+  toggle.title = "Diagnostics (d)";
+  toggle.append(wrenchIcon(doc));
   toggle.setAttribute("aria-expanded", "false");
 
   const panel = el("section", "bb-diag");
@@ -176,8 +202,9 @@ export function mountErrorUi(options: ErrorUiOptions): Unsubscribe {
     toastTimers.delete(node);
     node.remove();
   };
-  const toast = (message: string): void => {
+  const toast = (message: string, level: ToastLevel = "info"): void => {
     const node = el("p", "bb-toast", message);
+    node.dataset["level"] = level;
     toasts.append(node);
     toastTimers.set(
       node,
@@ -315,7 +342,7 @@ export function mountErrorUi(options: ErrorUiOptions): Unsubscribe {
     session.on("errorCleared", hideOverlay),
   ];
 
-  return () => {
+  const dispose = (): void => {
     for (const unsubscribe of unsubscribes.splice(0)) {
       unsubscribe();
     }
@@ -333,4 +360,5 @@ export function mountErrorUi(options: ErrorUiOptions): Unsubscribe {
       node.remove();
     }
   };
+  return { notify: toast, dispose };
 }

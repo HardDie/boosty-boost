@@ -161,6 +161,7 @@ describe("formatLogLine", () => {
     [{ type: "linksRefreshFailed", reason: "HTTP 500" }, "link refresh failed: HTTP 500"],
     [{ type: "linksRefreshFailed" }, "link refresh failed"],
     [{ type: "progress", currentTime: 61 }, "progress 1:01"],
+    [{ type: "seek", position: 1434 }, "seek to 23:54"],
     [{ type: "loaded" }, "loaded"],
     [{ type: "playing" }, "playing"],
     [{ type: "play" }, "play"],

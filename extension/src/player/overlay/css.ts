@@ -31,10 +31,13 @@ export const OVERLAY_CSS = `
   margin: 0; padding: 6px 12px; border-radius: 4px; background: #000d; color: #fff;
   font-size: 13px; text-align: center;
 }
+.bb-toast[data-level="error"] { color: #ff8a80; }
 .bb-diag-toggle {
   position: absolute; top: 8px; left: 8px; z-index: 3; width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
   padding: 0; border-radius: 50%; font-weight: 700; opacity: 0.6;
 }
+.bb-diag-toggle svg { width: 16px; height: 16px; fill: currentColor; }
 .bb-diag-toggle:hover, .bb-diag-toggle:focus-visible,
 .bb-diag-toggle[aria-expanded="true"] { opacity: 1; }
 .bb-diag {

@@ -126,6 +126,12 @@ export interface PlayerStats extends EngineStats {
 /** A `showError` action of the recovery machine. */
 export type ShowErrorAction = Extract<RecoveryAction, { type: "showError" }>;
 
+/** Look of a toast: plain or an error. */
+export type ToastLevel = "info" | "error";
+
+/** Shows a toast of the error UI (roadmap step 9). */
+export type Notify = (text: string, level: ToastLevel) => void;
+
 /** A diagnostics log line (roadmap step 9). */
 export interface PlayerLogEntry {
   readonly at: number;

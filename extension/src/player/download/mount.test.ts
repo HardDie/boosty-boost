@@ -77,6 +77,10 @@ describe("download in the player", () => {
     expect(isVideoCdnUrl(sent?.url ?? "")).toBe(true);
     expect(sent?.filename).toMatch(/^Большая.* \[144p\]\.mp4$/);
     expect(isSafeMp4Filename(sent?.filename ?? "")).toBe(true);
+    await vi.waitFor(() => {
+      const toasts = t.shadow.querySelector('[data-slot="overlay"] .bb-toasts');
+      expect(toasts?.lastElementChild?.textContent).toMatch(/^Download started: Большая/);
+    });
     t.abort.abort();
     expect(t.shadow.querySelector(".bb-download")).toBeNull();
   });

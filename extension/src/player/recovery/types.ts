@@ -62,6 +62,8 @@ export type RecoveryEvent =
   | { readonly type: "pause" }
   /** Current playback time, sent on `timeupdate` and on seeks. */
   | { readonly type: "progress"; readonly currentTime: number }
+  /** Viewer seek target; kept as the position, not counted as progress. */
+  | { readonly type: "seek"; readonly position: number }
   /** A network load failed. */
   | {
       readonly type: "networkError";

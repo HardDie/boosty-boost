@@ -11,7 +11,7 @@ export const STATS_CSS = `
   padding: 4px 0; color: #444; font-variant-numeric: tabular-nums; }
 .bb-stats-toggle { font: inherit; font-weight: 600; width: 24px; height: 24px; padding: 0;
   border-radius: 50%; border: 1px solid #888; background: transparent; color: inherit; cursor: pointer; }
-.bb-stats-toggle[aria-pressed="true"] { background: #444; color: #fff; }
+.bb-stats-toggle[data-on] { background: #444; color: #fff; }
 .bb-stats-body { display: contents; }
 .bb-stats-body[hidden] { display: none; }
 .bb-health { font-weight: 600; }
@@ -75,8 +75,6 @@ export function mountStatsLine(options: StatsLineOptions): Unsubscribe {
   toggle.type = "button";
   toggle.className = "bb-stats-toggle";
   toggle.textContent = "i";
-  toggle.title = `Stats (${STATS_KEY})`;
-  toggle.setAttribute("aria-label", "Show stats");
 
   const body = span(doc, "bb-stats-body");
   const health = span(doc, "bb-health");
@@ -95,7 +93,11 @@ export function mountStatsLine(options: StatsLineOptions): Unsubscribe {
 
   const renderVisible = (): void => {
     body.hidden = !visible;
-    toggle.setAttribute("aria-pressed", String(visible));
+    // The label says what a click does; the diagnostics wrench is a different button.
+    const label = visible ? "Hide stats" : "Show stats";
+    toggle.setAttribute("aria-label", label);
+    toggle.title = `${label} (${STATS_KEY})`;
+    toggle.toggleAttribute("data-on", visible);
   };
 
   const renderHealth = (): void => {

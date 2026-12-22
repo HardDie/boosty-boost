@@ -20,6 +20,7 @@
 * **1c. Stall while playing:** Watchdog reloads the stream at the same position.
 * **2a. Host keeps failing:** Player tries `failoverHost`.
 * **2b. All retries fail:** Fatal overlay with a Retry button; position kept.
+* **1d. Viewer seeks during the outage:** Recovery resumes at the seek target.
 
 ## Postconditions
 

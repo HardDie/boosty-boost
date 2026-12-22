@@ -25,6 +25,7 @@
 * **5d. Clipboard is denied:** The report shows in a text box to copy by hand.
 * **5e. Viewer presses Retry:** Overlay hides; the player reloads at the kept position.
 * **5f. Copied URLs:** Signatures, client IPs and tokens are masked.
+* **5g. Viewer looks for diagnostics:** A wrench button at the top left, labeled "Diagnostics".
 
 ## Postconditions
 

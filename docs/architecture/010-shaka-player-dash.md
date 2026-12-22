@@ -97,6 +97,7 @@ Use option 1.
 10. Adapter duties of ADR 005, item 14.
     1. Pause and play events of our own reloads are not sent.
     2. Progress is held until the reload's start seek lands (1 s, or `seeked`).
+    3. Each viewer `seeking` sends `seek` with the target (ADR 005, 14.6).
 11. Settings (ADR 006).
     1. Volume and mute apply at mount; speed and quality after each load.
     2. A saved quality picks the same height, else the nearest lower one.
@@ -136,6 +137,9 @@ Use option 1.
     9. Query values of `sig`, `srcIp`, keys and tokens become `***`.
     10. No cookies or auth headers are read for the report.
     11. A denied clipboard shows the report in a text box to copy by hand.
+    12. `mountErrorUi` returns `notify(text, level)`; other parts show toasts with it.
+    13. Download messages are such toasts; `error` toasts are red.
+    14. The diagnostics button is a wrench, `aria-label="Diagnostics"`.
 18. Stats line and health (UC-05, roadmap step 10).
     1. Code: `src/player/stats/`; it renders into `slots.stats`.
     2. Numbers come from the `stats` event; speed is Shaka's estimate, smoothed (EWMA, alpha 0.3).
@@ -146,6 +150,7 @@ Use option 1.
     7. Each level has an icon and a word, not only a color.
     8. The `i` button and key toggle the line; the choice is saved as `showStats`.
     9. Buffered ranges on the seek bar come from Shaka's UI; it works in our shadow root.
+    10. The `i` button's label says what a click does: "Show stats" or "Hide stats".
 
 ## Consequences
 
@@ -167,8 +172,10 @@ Use option 1.
 6. A seek into unbuffered video during an outage sends no `timeupdate`.
    1. The machine keeps the old position; recovery reloads there.
    2. Seen in the step 9 browser check; fix in `session.ts` later.
+   3. Resolved in roadmap step 21: `session.ts` sends `seek` (item 10.3).
+   4. Browser check: offline and blocked CDN both resumed at the seek target.
 
 ### Neutral
 
 1. ADR 002 is superseded; its CDN and URL facts still hold.
-2. The ADR 005 machine did not change.
+2. The ADR 005 machine changed only by the `seek` event (roadmap step 21).

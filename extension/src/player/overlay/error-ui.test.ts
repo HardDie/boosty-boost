@@ -25,7 +25,7 @@ function setup(copyText?: (text: string) => Promise<void>) {
     position: 83,
   };
   const retry = vi.fn();
-  const unmount = mountErrorUi({
+  const ui = mountErrorUi({
     slot,
     root,
     session: { on: events.on.bind(events), retry, state: () => state },
@@ -43,7 +43,7 @@ function setup(copyText?: (text: string) => Promise<void>) {
     }
     return node;
   };
-  return { shadow, root, slot, clock, events, retry, unmount, q };
+  return { shadow, root, slot, clock, events, retry, unmount: ui.dispose, notify: ui.notify, q };
 }
 
 function press(target: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
@@ -124,6 +124,29 @@ describe("mountErrorUi", () => {
     }
     expect(t.q(".bb-toasts").children).toHaveLength(MAX_TOASTS);
     expect(t.clock.pendingTimers).toBe(MAX_TOASTS);
+  });
+
+  it("shows toasts from other parts of the player", () => {
+    const t = setup();
+    t.notify("Download started: a.mp4", "info");
+    t.notify("Download refused", "error");
+    const toasts = [...t.q(".bb-toasts").children] as HTMLElement[];
+    expect(toasts.map((node) => node.textContent)).toEqual([
+      "Download started: a.mp4",
+      "Download refused",
+    ]);
+    expect(toasts.map((node) => node.dataset["level"])).toEqual(["info", "error"]);
+    t.clock.advance(TOAST_MS);
+    expect(t.q(".bb-toasts").children).toHaveLength(0);
+  });
+
+  it("marks the diagnostics button with a wrench, not the stats i", () => {
+    const t = setup();
+    const toggle = t.q(".bb-diag-toggle");
+    expect(toggle.getAttribute("aria-label")).toBe("Diagnostics");
+    expect(toggle.title).toBe("Diagnostics (d)");
+    expect(toggle.textContent).toBe("");
+    expect(toggle.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("toggles the diagnostics panel with the button and keys", () => {

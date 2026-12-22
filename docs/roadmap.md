@@ -127,7 +127,7 @@ Rules for every step:
        2. Similar buffer-ahead size; no parallel quality fetches.
        3. Polite retry limits, so the CDN does not see abuse.
     5. Step 7 wires the module into the player.
-21. [ ] **Follow-up fixes from wave E**
+21. [x] **Follow-up fixes from wave E**
     1. Seek during an outage: recovery must resume at the seek target.
        1. Chrome sends no `timeupdate` when seeking into unbuffered video offline.
        2. Track the seek target in `session.ts` (ADR 010, risk 6).

@@ -100,10 +100,14 @@ describe("mountStatsLine", () => {
     const body = t.q(".bb-stats-body");
     const toggle = t.q(".bb-stats-toggle");
     expect(body.hidden).toBe(false);
-    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.getAttribute("aria-label")).toBe("Hide stats");
+    expect(toggle.title).toBe("Hide stats (i)");
+    expect(toggle.hasAttribute("data-on")).toBe(true);
     toggle.click();
     expect(body.hidden).toBe(true);
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.getAttribute("aria-label")).toBe("Show stats");
+    expect(toggle.title).toBe("Show stats (i)");
+    expect(toggle.hasAttribute("data-on")).toBe(false);
     expect(t.onVisibleChange).toHaveBeenLastCalledWith(false);
   });
 

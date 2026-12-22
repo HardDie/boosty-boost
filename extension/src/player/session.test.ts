@@ -220,6 +220,8 @@ describe("createSession: progress and viewer actions", () => {
     await startPlaying(t);
     t.media.advance(Number.NaN);
     expect(t.parity.onProgress).toHaveBeenCalledOnce();
+    t.media.currentTime = Number.NaN;
+    expect(t.session.state().position).toBe(0);
   });
 
   it("forwards viewer pauses and saves the position", async () => {
@@ -548,6 +550,48 @@ describe("createSession: recovery", () => {
     expect(t.session.state().phase).toBe("failed");
     t.session.retry();
     expect(t.engine.loads).toHaveLength(2);
+  });
+
+  it("reloads at the viewer's seek target after a seek without timeupdate", async () => {
+    // Chrome sends no timeupdate for a seek into unbuffered video while offline.
+    const t = setup();
+    await startPlaying(t, 7);
+    t.media.currentTime = 1434;
+    t.engine.emit({ type: "error", error: netError(0) });
+    expect(t.session.state().position).toBe(1434);
+    t.clock.advance(1000);
+    expect(t.engine.lastLoad?.startTime).toBe(1434);
+  });
+
+  it("restarts at the seek target when the network comes back", async () => {
+    const t = setup();
+    await startPlaying(t, 7);
+    t.network.set(false);
+    t.media.currentTime = 1434;
+    t.engine.emit({ type: "error", error: netError(0) });
+    t.network.set(true);
+    expect(t.engine.lastLoad?.startTime).toBe(1434);
+  });
+
+  it("reloads at the seek target after a stall", async () => {
+    const t = setup();
+    await startPlaying(t, 7);
+    t.media.currentTime = 300;
+    t.clock.advance(12 * STALL_TICK_MS + 1);
+    expect(t.engine.lastLoad?.startTime).toBe(300);
+  });
+
+  it("does not treat a seek as recovered playback", async () => {
+    const t = setup();
+    await startPlaying(t, 7);
+    t.engine.emit({ type: "error", error: netError(500) });
+    t.clock.advance(1000);
+    t.engine.lastLoad?.resolve();
+    await settle();
+    t.media.advance(7);
+    t.media.currentTime = 200;
+    expect(t.session.state().phase).toBe("recovering");
+    expect(t.session.state().position).toBe(200);
   });
 
   it("logs engine stalls, gaps and buffering", async () => {

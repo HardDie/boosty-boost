@@ -29,6 +29,8 @@ Click the player first; keys work only inside it.
 | `f` | Fullscreen |
 | `m` | Mute |
 | `<` / `>` | Slower or faster |
+| `i` | Show or hide stats |
+| `d` | Diagnostics |
 
 ## Install
 

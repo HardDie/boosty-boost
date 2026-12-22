@@ -193,6 +193,16 @@ function build(
     ...(parity === undefined ? {} : { parity }),
   });
 
+  const errorUi = mountErrorUi({
+    slot: overlay,
+    root: container,
+    session,
+    clock,
+    version: deps.version ?? "dev",
+    videoId: video.id,
+    page: doc.location.href.split(/[?#]/)[0],
+    userAgent: doc.defaultView?.navigator.userAgent,
+  });
   const cleanup: Unsubscribe[] = [];
   cleanup.push(
     mountStatsLine({
@@ -207,16 +217,7 @@ function build(
     session.on("state", (state) => {
       cover.hidden = state.started;
     }),
-    mountErrorUi({
-      slot: overlay,
-      root: container,
-      session,
-      clock,
-      version: deps.version ?? "dev",
-      videoId: video.id,
-      page: doc.location.href.split(/[?#]/)[0],
-      userAgent: doc.defaultView?.navigator.userAgent,
-    }),
+    errorUi.dispose,
     bindKeyboard(container, {
       togglePlay: () => {
         session.togglePlay();
@@ -260,6 +261,7 @@ function build(
         title,
         refresh,
         request: deps.download,
+        notify: errorUi.notify,
       }),
     );
   }

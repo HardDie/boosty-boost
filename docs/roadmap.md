@@ -72,7 +72,7 @@ Rules for every step:
     1. Buffered ranges on the seek bar.
     2. Seconds ahead, download speed, quality and bitrate.
     3. Green, yellow, red health indicator.
-11. [ ] **Persistent settings**
+11. [x] **Persistent settings**
     1. Watch position per video in `chrome.storage.local`.
     2. Speed, quality and volume remembered.
 12. [ ] **Download**

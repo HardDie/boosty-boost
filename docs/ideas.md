@@ -272,8 +272,8 @@ https://boosty.to/pixel_devil/posts/26c93455-3a76-4c9a-b0a1-d4dbb3ab22e9
 1. A git tag `vX.Y.Z` triggers GitHub Actions.
 2. CI runs lint, typecheck, tests, then builds both browsers.
 3. Release assets:
-   1. `boosty-player-chrome-X.Y.Z.zip`.
-   2. Signed `boosty-player-firefox-X.Y.Z.xpi` (via `web-ext sign`).
+   1. `boosty-boost-chrome-X.Y.Z.zip`.
+   2. Signed `boosty-boost-firefox-X.Y.Z.xpi` (via `web-ext sign`).
    3. `updates.json` for Firefox.
 4. The version in `package.json` and the manifest comes from the tag.
 

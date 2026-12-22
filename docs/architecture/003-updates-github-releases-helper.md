@@ -1,0 +1,97 @@
+# 3. Updates via GitHub Releases and a Go helper
+
+* **Status:** Accepted
+* **Date:** 2026-12-22
+* **Authors:** @HardDie
+
+---
+
+## Context
+
+1. The extension is for personal use, published on GitHub Releases.
+2. The user wants an "Update" button in the extension.
+3. Chrome limits:
+   1. Chrome blocks `.crx` files from outside the Web Store on Windows and macOS.
+   2. Self-hosted `update_url` works there only on managed machines.
+   3. So the personal install is an unpacked extension in developer mode.
+   4. Chrome never auto-updates unpacked extensions.
+4. An extension cannot write files to disk itself.
+5. Unpacked extension IDs depend on the folder path by default.
+6. Target OS: Windows first, macOS, Linux optional.
+
+## Considered options
+
+1. **Update checker plus guided update**
+   1. Won, as the base mode.
+   2. Daily check of the GitHub Releases API.
+   3. Badge and notice; zip download; short manual steps.
+2. **Local helper over native messaging**
+   1. Won, as the one-click mode.
+   2. Downloads the release and swaps the unpacked folder.
+   3. Costs one install step and one more component.
+3. **Chrome Web Store, unlisted**
+   1. Lost.
+   2. Real auto-updates, but fee, review delay and store policies.
+4. **Helper in Go**
+   1. Won.
+   2. One static binary; easy cross-builds for all three OS.
+5. **Helper in TypeScript (Node single executable)**
+   1. Lost.
+   2. Much larger binaries.
+
+## Decision
+
+Use options 1, 2 and 4.
+
+1. The extension checks GitHub Releases once a day.
+   1. It compares the latest tag with its own version.
+   2. Popup shows version, changelog, "Update to vX.Y.Z".
+2. With the helper: one click.
+   1. Extension sends "update" over native messaging.
+   2. Helper downloads the zip and checks its SHA-256.
+   3. Helper unpacks to a temp folder, then swaps folders.
+   4. Old folder is kept for rollback.
+   5. Extension calls `chrome.runtime.reload()`.
+3. Without the helper: guided update.
+   1. Zip downloads through `chrome.downloads`.
+   2. Steps: unzip over the folder, press Reload.
+   3. Link to install the helper.
+4. Fixed extension ID.
+   1. A `key` field in the manifest pins the ID.
+   2. The helper manifest lists only that ID in `allowed_origins`.
+5. Helper safety limits.
+   1. Downloads only from `github.com/HardDie/boosty-boost` releases.
+   2. Writes only inside the extension folder it was installed for.
+   3. Refuses an asset whose SHA-256 does not match.
+   4. Runs per user; no admin rights.
+6. Native messaging registration per OS.
+   1. Windows: `HKCU\Software\Google\Chrome\NativeMessagingHosts\<name>`.
+   2. macOS: `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/`.
+   3. Linux: `~/.config/google-chrome/NativeMessagingHosts/`.
+7. Install scripts: `install.ps1` (Windows), `install.sh` (macOS, Linux).
+8. Helper ships in the first version, next to the extension zip.
+   1. Asset name: `boosty-boost-helper-<os>-<arch>`.
+9. Release pipeline.
+   1. Tag `vX.Y.Z` triggers GitHub Actions.
+   2. Assets: extension zip, helper binaries, SHA-256 checksums.
+   3. Version comes from the tag.
+
+## Consequences
+
+### Positive
+
+1. One-click updates without the Web Store.
+2. Works without the helper too, with manual steps.
+3. Rollback is possible after a bad update.
+
+### Negative and risks
+
+1. Developer mode must stay on; Chrome may warn about it.
+2. A helper bug could damage the extension folder.
+   1. Mitigated by temp folder, swap and rollback.
+3. The helper is a second codebase to lint, test and release.
+4. The manifest `key` must never change, or the helper stops matching.
+
+### Neutral
+
+1. Firefox will use its own signed `.xpi` and `updates.json` later.

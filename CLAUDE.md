@@ -1,0 +1,93 @@
+# CLAUDE.md
+
+Guide for agents and contributors.
+Users read [README.md](README.md).
+
+## 1. Project
+
+1. Boosty Boost: a browser extension for `https://boosty.to/*`.
+2. It replaces Boosty's unstable video player with a stable one.
+3. Chrome (Manifest V3) first; Firefox later.
+4. Target OS: Windows first, macOS supported, Linux optional.
+5. Repository: `github.com/HardDie/boosty-boost` (public).
+6. Requirements and decisions: [docs/ideas.md](docs/ideas.md).
+7. Plan of work: [docs/roadmap.md](docs/roadmap.md).
+
+## 2. Layout (planned)
+
+```
+boosty-boost/
+├── extension/          # TypeScript, WXT, pnpm
+│   ├── src/
+│   │   ├── entrypoints/    # content script, popup, background
+│   │   ├── boosty/         # post API client, page detection
+│   │   ├── player/         # hls.js wrapper, recovery state machine, UI
+│   │   ├── storage/        # positions and settings
+│   │   └── update/         # GitHub release checker, helper client
+│   └── tests/              # Vitest unit tests, Playwright e2e
+├── helper/             # Go update helper (native messaging host)
+│   ├── cmd/boosty-boost-helper/
+│   ├── internal/
+│   └── install/            # install.ps1, install.sh
+├── docs/
+└── .github/workflows/  # CI and release
+```
+
+1. `extension/` and `helper/` do not exist yet.
+2. Roadmap steps 2 and 3 create them.
+
+## 3. Docs
+
+1. `README.md`: for users; keep it short.
+2. `CLAUDE.md`: for agents and contributors.
+3. `docs/ideas.md`: requirements, findings, decisions.
+4. `docs/roadmap.md`: ordered steps with checkboxes.
+5. `docs/architecture/`: ADRs; index in `INDEX.md`.
+6. `docs/use-cases/`: user-visible scenarios; index in `INDEX.md`.
+7. `docs/wiki/`: package notes for developers (later).
+8. Short lines and stable numbered lists in all of these.
+9. Append new list items and index rows; never renumber.
+
+## 4. Commands
+
+To be filled by the scaffold steps.
+
+### 4.1 Extension (`extension/`)
+
+1. Install: to be filled by roadmap step 2.
+2. Dev: to be filled by roadmap step 2.
+3. Lint: to be filled by roadmap step 2.
+4. Typecheck: to be filled by roadmap step 2.
+5. Unit tests: to be filled by roadmap step 2.
+6. Build: to be filled by roadmap step 2.
+
+### 4.2 Helper (`helper/`)
+
+1. Lint: to be filled by roadmap step 3.
+2. Tests: to be filled by roadmap step 3.
+3. Build: to be filled by roadmap step 3.
+
+## 5. Engineering rules
+
+1. TypeScript `strict` plus extra flags.
+   1. `noUncheckedIndexedAccess`.
+   2. `exactOptionalPropertyTypes`.
+   3. `noImplicitOverride`.
+2. ESLint `strictTypeChecked` and `stylisticTypeChecked`; Prettier.
+3. Every module gets Vitest unit tests.
+4. Recovery logic stays pure TypeScript, testable without a browser.
+5. Go helper: strict `golangci-lint`, table tests, `httptest` fakes.
+6. A step is done when lint, typecheck and tests pass.
+
+## 6. Commit rules
+
+1. Commits and PR descriptions never contain AI attribution.
+   1. No `Co-Authored-By: Claude` trailer.
+   2. No "Generated with Claude Code" line.
+   3. No other AI or agent mention.
+2. Each roadmap step is one commit.
+3. Mark the step `[x]` in `docs/roadmap.md` in the same commit.
+4. Keep the roadmap checkboxes in sync with the code.
+5. Conventional commit messages, for example `docs: add ADRs`.
+6. A change that contradicts an ADR updates that ADR in the same commit.
+7. New user-visible behavior updates its use case in the same commit.

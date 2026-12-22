@@ -1,0 +1,28 @@
+# UC-11: Update with helper
+
+**Module:** `extension/src/update`, `helper/`
+**Status:** Planned
+**Actors:** User, update helper
+**Goal:** One click installs the new version
+**Preconditions:** Helper installed; a newer release exists
+
+## Main scenario (happy path)
+
+1. User clicks "Update to vX.Y.Z".
+2. Extension sends "update" to the helper over native messaging.
+3. Helper downloads the release zip from GitHub.
+4. Helper checks its SHA-256 against the release.
+5. Helper unpacks to a temp folder and swaps it with the extension folder.
+6. Helper keeps the old folder for rollback.
+7. Extension calls `chrome.runtime.reload()`.
+8. The new version runs.
+
+## Alternative scenarios and errors
+
+* **2a. Helper not reachable:** Extension falls back to UC-12.
+* **4a. Checksum mismatch:** Helper stops; nothing changes; error shown.
+* **5a. Swap fails:** Helper restores the old folder; error shown.
+
+## Postconditions
+
+* The new version is installed, or the old one still works.

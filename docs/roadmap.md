@@ -12,7 +12,7 @@ Rules for every step:
 
 ## Steps
 
-1. [ ] **Project docs baseline**
+1. [x] **Project docs baseline**
    1. `CLAUDE.md`: project summary, commands, layout, commit rule.
    2. `README.md`: short user guide placeholder.
    3. `docs/architecture/INDEX.md` and first ADRs.

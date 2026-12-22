@@ -20,6 +20,7 @@ Rules for every step:
    6. Wave F: 17.
    7. Step 19 runs in wave E (needs 6, 11, 13).
    8. Step 20 runs in wave C (research first); step 7 uses its results.
+   9. Step 21 runs after steps 9, 10 and 12, before step 17.
 8. Each parallel step runs in its own git worktree and branch.
    1. Every step is merged into `main` as one commit.
 
@@ -126,3 +127,8 @@ Rules for every step:
        2. Similar buffer-ahead size; no parallel quality fetches.
        3. Polite retry limits, so the CDN does not see abuse.
     5. Step 7 wires the module into the player.
+21. [ ] **Follow-up fixes from wave E**
+    1. Seek during an outage: recovery must resume at the seek target.
+       1. Chrome sends no `timeupdate` when seeking into unbuffered video offline.
+       2. Track the seek target in `session.ts` (ADR 010, risk 6).
+    2. Download errors use the step 9 toast instead of their own message line.

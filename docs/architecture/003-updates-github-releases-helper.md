@@ -101,6 +101,12 @@ Use options 1, 2 and 4.
     2. `chrome.ts` adapts `chrome.*` behind small interfaces.
     3. `HelperClient` picks helper mode or guided mode.
     4. Until step 15 the helper is always "not available".
+10. Helper protocol and install rules: [ADR 007](007-helper-native-messaging-protocol.md).
+    1. Extension zip asset: `boosty-boost-chrome-<version>.zip`.
+    2. Checksum asset: `SHA256SUMS`.
+    3. Only the latest release is installed.
+    4. The new manifest `key` must match the installed one.
+    5. Backup folder: `<dir>.bak`; exactly one is kept.
 
 ## Consequences
 

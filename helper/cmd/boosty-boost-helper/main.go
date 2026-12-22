@@ -9,5 +9,11 @@ import (
 )
 
 func main() {
-	os.Exit(cli.Run(os.Args[1:], version.Get(), os.Stdout, os.Stderr))
+	os.Exit(cli.Run(&cli.Options{
+		Args:    os.Args[1:],
+		Version: version.Get(),
+		Stdin:   os.Stdin,
+		Stdout:  os.Stdout,
+		Stderr:  os.Stderr,
+	}))
 }

@@ -84,7 +84,7 @@ Rules for every step:
     1. Daily GitHub Releases check; badge.
     2. Popup with version, changelog, "Update" button.
     3. Guided update without the helper.
-14. [ ] **Go helper: update logic**
+14. [x] **Go helper: update logic**
     1. Native messaging protocol.
     2. GitHub release download, SHA-256 check.
     3. Atomic folder swap with rollback.

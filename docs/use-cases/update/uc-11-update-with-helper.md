@@ -1,7 +1,7 @@
 # UC-11: Update with helper
 
 **Module:** `extension/src/update`, `helper/`
-**Status:** Planned
+**Status:** In progress
 **Actors:** User, update helper
 **Goal:** One click installs the new version
 **Preconditions:** Helper installed; a newer release exists
@@ -22,6 +22,11 @@
 * **2a. Helper not reachable:** Extension falls back to UC-12.
 * **4a. Checksum mismatch:** Helper stops; nothing changes; error shown.
 * **5a. Swap fails:** Helper restores the old folder; error shown.
+* **3a. Not the latest release:** Helper answers `version_mismatch`.
+* **5b. Different manifest key:** Helper stops with `key_mismatch`.
+* **5c. Unsafe zip entry:** Helper stops with `bad_package`.
+* **5d. Rollback fails:** Helper answers `rollback_failed` with the backup path.
+* **2b. Helper config missing:** Helper answers `config`; error shown.
 
 ## Postconditions
 

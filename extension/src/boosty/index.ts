@@ -1,3 +1,4 @@
+export { describeBoostyError } from "./describe";
 export { BOOSTY_API_BASE, fetchPost, postApiUrl, refreshVideo } from "./api";
 export { OK_VIDEO_TYPE, PostSchema } from "./schema";
 export type { OkVideoBlock, PlayerUrl, Post } from "./schema";

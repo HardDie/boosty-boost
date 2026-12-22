@@ -45,7 +45,9 @@ describe("renderPlaceholder", () => {
     });
     expect(text(shadow, ".status")).toBe(LOADING_TEXT);
     expect(text(shadow, ".title")).toBe("");
-    await done;
+    const loaded = await done;
+    expect(loaded?.video.id).toBe(VIDEO_ID);
+    expect(loaded?.title).toMatch(/^Большая Распаковка!/);
     expect(text(shadow, ".title")).toMatch(/^Большая Распаковка!/);
     expect(text(shadow, ".status")).toBe(LOADING_TEXT);
     expect(shadow.querySelector("style")).not.toBeNull();

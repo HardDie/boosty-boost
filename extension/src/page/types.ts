@@ -1,3 +1,5 @@
+import type { FetchFn } from "../boosty/types";
+
 /** What a found Boosty player plays. */
 export interface PlayerTarget {
   readonly blog: string;
@@ -14,3 +16,18 @@ export interface FoundPlayer {
 
 /** Stops a watcher or observer; safe to call twice. */
 export type Unsubscribe = () => void;
+
+/** What a renderer gets for one replaced player. */
+export interface RenderOptions {
+  readonly target: PlayerTarget;
+  readonly fetch: FetchFn;
+  /** Fires when the mount goes away; the renderer must free everything then. */
+  readonly signal: AbortSignal;
+  /** Runs when the viewer asks for Boosty's own player. */
+  readonly onUseOriginal: () => void;
+  /** Overrides the API origin; for tests. */
+  readonly apiBase?: string;
+}
+
+/** Fills the shadow root of a mount; the placeholder or the real player. */
+export type PlayerRenderer = (shadow: ShadowRoot, options: RenderOptions) => unknown;

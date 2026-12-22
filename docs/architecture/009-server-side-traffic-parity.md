@@ -102,6 +102,7 @@
    2. hls.js cannot play DASH; ADR 002 chose it.
    3. HLS from the same signed CDN is a normal client form (Safari, mobile).
    4. Shaka stays the path if the CDN starts to treat HLS on Chrome badly.
+   5. Taken later: ADR 010 plays DASH with Shaka.
 4. **Send nothing extra**
    1. Lost.
    2. Resume positions would stop updating on Boosty.
@@ -118,12 +119,13 @@ Use option 1.
    4. `stat-queue.ts`: 1 s batch, beacon flush.
    5. `client.ts`: `createParityClient(video, viewer, deps, options)`.
    6. `lifecycle.ts`: flush on hidden and `pagehide`.
-   7. `policy.ts`: `REQUEST_POLICY`, `hlsRequestConfig`.
+   7. `policy.ts`: `REQUEST_POLICY`, `shakaConfig`.
 2. Player API (roadmap step 7 calls it).
    1. `onPlay`, `onProgress(currentTime)`, `onPause`, `onSeek(from, to)`, `onEnded`.
    2. `flush` on page hide; `dispose` when the player goes away.
    3. `onPause` and `onSeek` only for viewer actions, not recovery reloads.
    4. `fetch`, `sendBeacon` and the clock are injected.
+   5. `onResumeAt(time)` before the first play of a resume; it sends nothing.
 3. Ping rules.
    1. Fire and forget: no retries, errors go to `onError`.
    2. Requests come from the content script, so `Origin` and `Referer` are boosty.to.
@@ -149,6 +151,15 @@ Use option 1.
    4. ADR 005 defaults stay; the engine caps above are required.
    5. Recommended later: count byte progress as progress in the stall watchdog.
    6. Reason: a slow but working link should not trigger 12 s reloads.
+7. Shaka mapping of the request rules (ADR 010); it replaces the hls.js names in 5.
+   1. Stream: DASH first, then HLS, then MP4.
+   2. Buffer ahead: `streaming.bufferingGoal` 60.
+   3. No prefetch: `streaming.segmentPrefetchLimit` 0.
+   4. Player size cap: `abr.restrictToElementSize`.
+   5. Load after play: nothing is loaded before the viewer presses play.
+   6. Engine retries: `retryParameters.maxAttempts` 3 for media, 2 for the manifest.
+   7. Byte ranges: `Range` becomes the `bytes=A-B` query param, as the original sends.
+   8. The retry budget of 6.3 holds: 3 attempts per machine attempt.
 
 ## Consequences
 
@@ -164,6 +175,7 @@ Use option 1.
    1. Whether Boosty's `viewsCounter` uses them is unknown.
    2. Check on a test post: plays with our player vs. the counter.
 2. Media URL form differs (HLS TS files vs. DASH `bytes=` ranges).
+   1. Resolved by ADR 010: the same DASH `bytes=` form.
 3. Boosty can change endpoints or timings; re-capture when stats break.
 4. We start loading on play, not on preload: fewer bytes than the original.
 

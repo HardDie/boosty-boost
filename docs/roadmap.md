@@ -57,7 +57,7 @@ Rules for every step:
    3. Stop and hide the original player.
    4. Mount our player in a Shadow DOM.
    5. Toggle back to the original player.
-7. [ ] **Player core**
+7. [x] **Player core**
    1. hls.js engine; progressive MP4 fallback.
    2. UI from an existing library (choose in an ADR).
    3. Quality, speed, volume, fullscreen, PiP, keyboard shortcuts.

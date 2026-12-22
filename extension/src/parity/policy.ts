@@ -1,13 +1,18 @@
 import type { RecoveryConfig } from "../player/recovery/types";
 
-/** Request rules for the player (roadmap step 7); see ADR 009. */
+/** Stream kinds of an `ok_video` block. */
+export type StreamKind = "dash" | "hls" | "mp4";
+
+/** Request rules for the player (roadmap step 7); see ADR 009 and ADR 010. */
 export interface RequestPolicy {
   /** Stream the player plays; `dash` is what the original uses on Chrome. */
-  readonly preferredStream: "hls";
-  /** Used when MSE or the HLS URL is missing (ADR 002). */
-  readonly fallbackStream: "mp4";
+  readonly preferredStream: "dash";
+  /** Tried in order when the preferred stream cannot play (ADR 010). */
+  readonly fallbackStreams: readonly StreamKind[];
   /** Seconds buffered ahead of the playhead. The original keeps ~55-65 s. */
   readonly maxBufferAheadSec: number;
+  /** Seconds buffered before playback starts or resumes after a stall. */
+  readonly startBufferSec: number;
   /** Never fetch media of two qualities at the same time. */
   readonly parallelQualityFetch: false;
   /** Fetch only after the viewer presses play. */
@@ -16,6 +21,8 @@ export interface RequestPolicy {
   readonly capQualityToPlayerSize: true;
   /** Add no custom headers or cookies to CDN requests. */
   readonly customCdnHeaders: false;
+  /** Byte ranges go in the `bytes=A-B` query param, not a `Range` header. */
+  readonly byteRangeAsQuery: true;
   /** Retries per media request inside the engine. */
   readonly mediaRetries: number;
   /** Retries per playlist request inside the engine. */
@@ -27,82 +34,90 @@ export interface RequestPolicy {
 }
 
 export const REQUEST_POLICY: RequestPolicy = {
-  preferredStream: "hls",
-  fallbackStream: "mp4",
+  preferredStream: "dash",
+  fallbackStreams: ["hls", "mp4"],
   maxBufferAheadSec: 60,
+  startBufferSec: 2,
   parallelQualityFetch: false,
   loadBeforePlay: false,
   capQualityToPlayerSize: true,
   customCdnHeaders: false,
+  byteRangeAsQuery: true,
   mediaRetries: 2,
   playlistRetries: 1,
   retryDelayMs: 1000,
   maxRetryDelayMs: 8000,
 };
 
-/** hls.js retry block; names match hls.js `LoadPolicy`. */
-export interface HlsRetry {
-  readonly maxNumRetry: number;
-  readonly retryDelayMs: number;
-  readonly maxRetryDelayMs: number;
+/** Shaka `RetryParameters`; times in ms. */
+export interface ShakaRetry {
+  /** Total attempts, the first one included. */
+  readonly maxAttempts: number;
+  readonly baseDelay: number;
+  readonly backoffFactor: number;
+  readonly fuzzFactor: number;
+  readonly timeout: number;
+  readonly stallTimeout: number;
+  readonly connectionTimeout: number;
 }
 
-/** hls.js `LoaderConfig` block. */
-export interface HlsLoadPolicy {
-  readonly default: {
-    readonly maxTimeToFirstByteMs: number;
-    readonly maxLoadTimeMs: number;
-    readonly timeoutRetry: HlsRetry;
-    readonly errorRetry: HlsRetry;
+/** The Shaka options the player must pass; plain data, no Shaka import. */
+export interface ShakaRequestConfig {
+  readonly streaming: {
+    readonly bufferingGoal: number;
+    readonly rebufferingGoal: number;
+    readonly bufferBehind: number;
+    /** 0: no segment prefetch beyond the buffering goal. */
+    readonly segmentPrefetchLimit: number;
+    /** 0: a failed stream is not swapped for another quality; ADR 005 decides. */
+    readonly maxDisabledTime: number;
+    readonly retryParameters: ShakaRetry;
+  };
+  readonly manifest: {
+    readonly retryParameters: ShakaRetry;
+    readonly dash: { readonly ignoreMinBufferTime: boolean };
+  };
+  readonly abr: {
+    readonly enabled: boolean;
+    readonly restrictToElementSize: boolean;
   };
 }
 
-/** The hls.js options step 7 must pass; plain data, no hls.js import. */
-export interface HlsRequestConfig {
-  readonly autoStartLoad: boolean;
-  readonly startFragPrefetch: boolean;
-  readonly testBandwidth: boolean;
-  readonly capLevelToPlayerSize: boolean;
-  readonly maxBufferLength: number;
-  readonly maxMaxBufferLength: number;
-  readonly fragLoadPolicy: HlsLoadPolicy;
-  readonly playlistLoadPolicy: HlsLoadPolicy;
-  readonly manifestLoadPolicy: HlsLoadPolicy;
+/** Largest delay of `retries` doubling retries from `policy.retryDelayMs`. */
+function lastRetryDelay(retries: number, policy: RequestPolicy): number {
+  return policy.retryDelayMs * 2 ** Math.max(0, retries - 1);
 }
 
-function loadPolicy(
-  retries: number,
-  policy: RequestPolicy,
-  firstByteMs: number,
-  loadMs: number,
-): HlsLoadPolicy {
-  const retry: HlsRetry = {
-    maxNumRetry: retries,
-    retryDelayMs: policy.retryDelayMs,
-    maxRetryDelayMs: policy.maxRetryDelayMs,
-  };
+function retryParameters(retries: number, policy: RequestPolicy, timeoutMs: number): ShakaRetry {
   return {
-    default: {
-      maxTimeToFirstByteMs: firstByteMs,
-      maxLoadTimeMs: loadMs,
-      timeoutRetry: retry,
-      errorRetry: retry,
+    maxAttempts: retries + 1,
+    baseDelay: policy.retryDelayMs,
+    // Doubling stays under the cap for the small retry counts we use.
+    backoffFactor: lastRetryDelay(retries, policy) <= policy.maxRetryDelayMs ? 2 : 1,
+    fuzzFactor: 0.2,
+    timeout: timeoutMs,
+    stallTimeout: 10_000,
+    connectionTimeout: 10_000,
+  };
+}
+
+/** Maps the policy to Shaka options. */
+export function shakaConfig(policy: RequestPolicy = REQUEST_POLICY): ShakaRequestConfig {
+  return {
+    streaming: {
+      bufferingGoal: policy.maxBufferAheadSec,
+      rebufferingGoal: policy.startBufferSec,
+      bufferBehind: 30,
+      segmentPrefetchLimit: 0,
+      maxDisabledTime: 0,
+      retryParameters: retryParameters(policy.mediaRetries, policy, 120_000),
     },
-  };
-}
-
-/** Maps the policy to hls.js options. */
-export function hlsRequestConfig(policy: RequestPolicy = REQUEST_POLICY): HlsRequestConfig {
-  return {
-    autoStartLoad: policy.loadBeforePlay,
-    startFragPrefetch: false,
-    testBandwidth: false,
-    capLevelToPlayerSize: policy.capQualityToPlayerSize,
-    maxBufferLength: policy.maxBufferAheadSec,
-    maxMaxBufferLength: policy.maxBufferAheadSec,
-    fragLoadPolicy: loadPolicy(policy.mediaRetries, policy, 10_000, 120_000),
-    playlistLoadPolicy: loadPolicy(policy.playlistRetries, policy, 10_000, 20_000),
-    manifestLoadPolicy: loadPolicy(policy.playlistRetries, policy, 10_000, 20_000),
+    manifest: {
+      retryParameters: retryParameters(policy.playlistRetries, policy, 20_000),
+      // The manifest asks for 12 s before start; the original starts sooner.
+      dash: { ignoreMinBufferTime: true },
+    },
+    abr: { enabled: true, restrictToElementSize: policy.capQualityToPlayerSize },
   };
 }
 

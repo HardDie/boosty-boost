@@ -5,7 +5,7 @@ export type { DetectorOptions, PlayerDetector } from "./detector";
 export { HIDDEN_ATTRIBUTE, mountReplacement } from "./mount";
 export type { Mount, MountOptions } from "./mount";
 export { describeBoostyError, LOADING_TEXT, renderPlaceholder } from "./placeholder";
-export type { PlaceholderOptions } from "./placeholder";
+export type { LoadedVideo, PlaceholderOptions } from "./placeholder";
 export {
   blogFromPageUrl,
   findPlayerRoots,
@@ -20,6 +20,12 @@ export {
 } from "./selectors";
 export { collectVideos, suppressVideos } from "./suppress";
 export type { Release } from "./suppress";
-export type { FoundPlayer, PlayerTarget, Unsubscribe } from "./types";
+export type {
+  FoundPlayer,
+  PlayerRenderer,
+  PlayerTarget,
+  RenderOptions,
+  Unsubscribe,
+} from "./types";
 export { watchUrl } from "./url-watcher";
 export type { UrlWatcher, UrlWatchTarget } from "./url-watcher";

@@ -1,7 +1,7 @@
 # UC-02: Auto-recover after network loss
 
 **Module:** `extension/src/player`
-**Status:** Planned
+**Status:** In progress
 **Actors:** Viewer, network
 **Goal:** Playback continues by itself after a network problem
 **Preconditions:** Video is playing in our player

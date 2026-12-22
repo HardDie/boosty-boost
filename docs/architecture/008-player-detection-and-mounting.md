@@ -82,6 +82,7 @@ Use option 1.
    4. `stop()` restores every player.
 8. The placeholder shows the video title and "Loading…" from `fetchPost`.
    1. The real player replaces it in roadmap step 7.
+   2. The controller takes `renderPlayer`; the placeholder stays as its loading view.
 9. The content script only passes `document`, `window` and `fetch`.
 10. Lifecycle (`lifecycle.ts`) runs the controller only while `enabled` is true.
     1. It reads settings once, then follows `storage.onChanged`.

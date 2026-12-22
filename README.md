@@ -16,6 +16,20 @@ In development. Nothing to install yet.
 - Video download in a chosen quality.
 - Update button for new GitHub releases.
 
+## Keyboard shortcuts
+
+Click the player first; keys work only inside it.
+
+| Key | Action |
+|-----|--------|
+| Space, `k` | Play or pause |
+| `←` / `→` | Back or forward 5 s |
+| `j` / `l` | Back or forward 10 s |
+| `↑` / `↓` | Volume |
+| `f` | Fullscreen |
+| `m` | Mute |
+| `<` / `>` | Slower or faster |
+
 ## Install
 
 To be written. Builds will be published on the

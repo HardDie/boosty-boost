@@ -7,6 +7,7 @@ import {
   clientInfoUrl,
   postClientInfo,
   putTimecode,
+  readAccessToken,
   readClientId,
   timecodeUrl,
 } from "./api";
@@ -162,5 +163,23 @@ describe("readClientId", () => {
       },
     };
     expect(readClientId(broken)).toBeNull();
+  });
+});
+
+describe("readAccessToken", () => {
+  const auth = (value: unknown) => `auth=${encodeURIComponent(JSON.stringify(value))}`;
+
+  it("reads the token from the auth cookie", () => {
+    expect(readAccessToken(`a=1; ${auth({ accessToken: "tok", expiresAt: 1 })}; b=2`)).toBe("tok");
+  });
+
+  it("returns null when anonymous or broken", () => {
+    expect(readAccessToken("")).toBeNull();
+    expect(readAccessToken("other=1")).toBeNull();
+    expect(readAccessToken("auth=%7Bbroken")).toBeNull();
+    expect(readAccessToken(auth({ accessToken: "" }))).toBeNull();
+    expect(readAccessToken(auth({ accessToken: 5 }))).toBeNull();
+    expect(readAccessToken(auth({ refreshToken: "x" }))).toBeNull();
+    expect(readAccessToken(auth(null))).toBeNull();
   });
 });

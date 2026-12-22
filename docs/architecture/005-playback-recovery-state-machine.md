@@ -112,6 +112,7 @@ Use option 1.
     2. Suppress `progress` until the reload seek reached `position`.
     3. Ignore a `retryTimerFired` it cannot match; the machine also checks `timerId`.
     4. Send `stallTick` about once a second.
+    5. The Shaka adapter is `session.ts`; mapping in ADR 010, items 8 to 10.
 15. Texts.
     1. `showError.summary` comes from `messages.summarize`.
     2. Example: "Network lost, retrying in 4 s (attempt 3 of 10)".

@@ -17,6 +17,7 @@ import { type PageHandle, startPage } from "./controller";
 import * as barrel from "./index";
 import { HIDDEN_ATTRIBUTE } from "./mount";
 import { findPlayerRoots, HOST_ATTRIBUTE } from "./selectors";
+import type { PlayerRenderer } from "./types";
 
 let page: PageHandle | undefined;
 
@@ -197,6 +198,30 @@ describe("startPage", () => {
       MutationObserver,
     });
     expect(fetch.mock.calls[0]?.[0]).toMatch(/^http:\/\/localhost\//);
+  });
+
+  it("uses an injected renderer and aborts it on restore", () => {
+    setUrl(POST_URL);
+    useFixture("post-page.html");
+    const signals: AbortSignal[] = [];
+    const renderPlayer = vi.fn<PlayerRenderer>((_shadow, options) => {
+      signals.push(options.signal);
+    });
+    page = startPage({
+      document,
+      window,
+      fetch: fakeFetch(),
+      useOriginalPlayer: () => false,
+      renderPlayer,
+    });
+    expect(renderPlayer).toHaveBeenCalledOnce();
+    expect(renderPlayer.mock.calls[0]?.[1].target.postId).toBe(POST_ID);
+    const [original] = findPlayerRoots(document);
+    if (original === undefined) {
+      throw new Error("no player");
+    }
+    page.restore(original);
+    expect(signals[0]?.aborted).toBe(true);
   });
 
   it("exports the public API from the barrel", () => {

@@ -1,6 +1,6 @@
 # 2. Playback engine
 
-* **Status:** Accepted
+* **Status:** Superseded by [010](010-shaka-player-dash.md)
 * **Date:** 2026-12-22
 * **Authors:** @HardDie
 

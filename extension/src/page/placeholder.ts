@@ -1,18 +1,19 @@
 import { fetchPost } from "../boosty/api";
-import type { BoostyError, FetchFn } from "../boosty/types";
+import { describeBoostyError } from "../boosty/describe";
+import type { VideoSource } from "../boosty/types";
 import { extractVideos } from "../boosty/videos";
-import type { PlayerTarget } from "./types";
+import type { RenderOptions } from "./types";
+
+export { describeBoostyError };
 
 /** Options of {@link renderPlaceholder}. */
-export interface PlaceholderOptions {
-  readonly target: PlayerTarget;
-  readonly fetch: FetchFn;
-  /** Aborts the post request when the mount goes away. */
-  readonly signal: AbortSignal;
-  /** Runs when the viewer asks for Boosty's own player. */
-  readonly onUseOriginal: () => void;
-  /** Overrides the API origin; for tests. */
-  readonly apiBase?: string;
+export type PlaceholderOptions = RenderOptions;
+
+/** The video a placeholder found. */
+export interface LoadedVideo {
+  readonly video: VideoSource;
+  /** Video title, else the post title. */
+  readonly title: string;
 }
 
 /** Text shown while the post loads. */
@@ -31,31 +32,15 @@ const STYLE = `
 button { font: inherit; padding: 4px 12px; cursor: pointer; }
 `;
 
-/** One plain line for a Boosty API error. */
-export function describeBoostyError(error: BoostyError): string {
-  switch (error.kind) {
-    case "network":
-      return `Network error: ${error.message}`;
-    case "aborted":
-      return "Request aborted";
-    case "http":
-      return `HTTP ${String(error.status)} ${error.statusText}`.trim();
-    case "invalid-payload":
-      return `Unexpected post data: ${error.message}`;
-    case "video-not-found":
-      return `Video ${error.videoId} not found in the post`;
-  }
-}
-
 /**
- * Fills `shadow` with a stand-in for the real player (roadmap step 7).
- * Shows the video title from the post API and a loading line.
- * Resolves when the post is loaded, failed, or the signal fired.
+ * Fills `shadow` with the loading view: title, a status line and a
+ * "Use Boosty player" button. The player replaces it once the post loads.
+ * Resolves with the video, or `undefined` when it failed or the signal fired.
  */
 export async function renderPlaceholder(
   shadow: ShadowRoot,
   options: PlaceholderOptions,
-): Promise<void> {
+): Promise<LoadedVideo | undefined> {
   const doc = shadow.ownerDocument;
   const style = doc.createElement("style");
   style.textContent = STYLE;
@@ -80,19 +65,20 @@ export async function renderPlaceholder(
     ...(options.apiBase === undefined ? {} : { apiBase: options.apiBase }),
   });
   if (options.signal.aborted) {
-    return;
+    return undefined;
   }
   if (!result.ok) {
     status.textContent = `Could not load the video: ${describeBoostyError(result.error)}`;
     status.setAttribute("data-error", "");
-    return;
+    return undefined;
   }
   const videos = extractVideos(result.value);
   const video = videoId === undefined ? videos[0] : videos.find((v) => v.id === videoId);
   if (video === undefined) {
     status.textContent = "No video found in this post";
     status.setAttribute("data-error", "");
-    return;
+    return undefined;
   }
   title.textContent = video.title === "" ? (result.value.title ?? "") : video.title;
+  return { video, title: title.textContent };
 }

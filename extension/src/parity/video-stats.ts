@@ -62,6 +62,11 @@ export class VideoStatsTracker {
     private readonly emit: (item: ClientInfoItem) => void,
   ) {}
 
+  /** Playback will start at `currentTime`; no ping. */
+  resumeAt(currentTime: number): void {
+    this.lastTime = currentTime;
+  }
+
   play(): void {
     this.push("VIDEO_RESUMED", { data2: String(this.lastTime) });
     if (!this.started) {

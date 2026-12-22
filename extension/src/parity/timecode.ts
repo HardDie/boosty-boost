@@ -51,6 +51,12 @@ export class TimecodeTracker {
     this.rules = deps.rules ?? DEFAULT_TIMECODE_RULES;
   }
 
+  /** Playback will start at `currentTime` (a resume point); no save. */
+  resumeAt(currentTime: number): void {
+    this.position = currentTime;
+    this.aboveThreshold = currentTime > this.rules.startThresholdSec;
+  }
+
   /** Playback starts or resumes. */
   play(): void {
     if (!this.started) {

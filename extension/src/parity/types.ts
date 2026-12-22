@@ -71,6 +71,8 @@ export interface ClientInfoItem {
 
 /** Engine-agnostic hooks the player calls; see ADR 009. */
 export interface ParityClient {
+  /** Playback will start at `currentTime`; call before the first `onPlay` of a resume. */
+  onResumeAt(currentTime: number): void;
   /** Playback starts or resumes (viewer or autoplay). */
   onPlay(): void;
   /** A `timeupdate`; `currentTime` in seconds. */

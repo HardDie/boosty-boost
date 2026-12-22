@@ -54,6 +54,13 @@ export function createParityClient(
     };
 
   return {
+    onResumeAt: (currentTime) => {
+      if (disposed || !Number.isFinite(currentTime)) {
+        return;
+      }
+      stats?.resumeAt(currentTime);
+      timecode?.resumeAt(currentTime);
+    },
     onPlay: guard(() => {
       stats?.play();
       timecode?.play();

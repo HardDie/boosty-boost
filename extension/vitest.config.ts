@@ -12,6 +12,8 @@ export default defineConfig({
       include: ["src/**/*.ts", "scripts/**/*.ts"],
       exclude: [
         "src/entrypoints/**",
+        // Browser glue: builds Shaka and its UI; needs a real browser (ADR 010).
+        "src/player/shaka.ts",
         "src/**/*.test.ts",
         "scripts/**/*.test.ts",
         "src/**/*.d.ts",

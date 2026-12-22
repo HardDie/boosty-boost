@@ -35,6 +35,7 @@
     "wxt": "0.21.5"
   },
   "dependencies": {
+    "shaka-player": "5.3.9",
     "valibot": "^1.6.0"
   }
 }

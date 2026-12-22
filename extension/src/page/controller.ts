@@ -2,7 +2,7 @@ import type { FetchFn } from "../boosty/types";
 import { createPlayerDetector } from "./detector";
 import { type Mount, mountReplacement } from "./mount";
 import { renderPlaceholder } from "./placeholder";
-import type { FoundPlayer, Unsubscribe } from "./types";
+import type { FoundPlayer, PlayerRenderer, Unsubscribe } from "./types";
 import { type UrlWatchTarget, watchUrl } from "./url-watcher";
 
 /** Options of {@link startPage}. */
@@ -17,6 +17,8 @@ export interface PageOptions {
   readonly apiBase?: string;
   /** Injected for tests; defaults to the global one. */
   readonly MutationObserver?: typeof MutationObserver;
+  /** Fills each mount; defaults to the loading placeholder (tests). */
+  readonly renderPlayer?: PlayerRenderer;
 }
 
 /** A live replacement of one player. */
@@ -42,6 +44,7 @@ export interface PageHandle {
 export function startPage(options: PageOptions): PageHandle {
   const active = new Map<HTMLElement, Active>();
   const keptOriginal = new Set<HTMLElement>();
+  const render: PlayerRenderer = options.renderPlayer ?? renderPlaceholder;
 
   const dispose = (element: HTMLElement): void => {
     const entry = active.get(element);
@@ -69,7 +72,7 @@ export function startPage(options: PageOptions): PageHandle {
     );
     const abort = new AbortController();
     active.set(element, { mount, abort });
-    void renderPlaceholder(mount.shadow, {
+    void render(mount.shadow, {
       target,
       fetch: options.fetch,
       signal: abort.signal,

@@ -48,6 +48,26 @@ describe("createParityClient", () => {
     ]);
   });
 
+  it("starts a resume at the resume point without a ping", () => {
+    const { deps, client, puts, posts } = setup();
+    client.onResumeAt(Number.NaN);
+    client.onResumeAt(1500);
+    expect(puts()).toEqual([]);
+    client.onPlay();
+    expect(puts()).toEqual(["time_code=1500"]);
+    client.onProgress(1500.3);
+    deps.clock.advance(1000);
+    const batch = posts()[0] as { action: string; data2: string }[];
+    expect(batch.map((i) => `${i.action} ${i.data2}`)).toEqual([
+      "VIDEO_RESUMED 1500",
+      "VIDEO_STARTED 2869",
+      "VIDEO_PROGRESS 1500.3",
+    ]);
+    expect(puts()).toEqual(["time_code=1500"]);
+    client.dispose();
+    client.onResumeAt(10);
+  });
+
   it("ignores non-finite progress", () => {
     const { deps, client, posts } = setup();
     client.onProgress(Number.NaN);

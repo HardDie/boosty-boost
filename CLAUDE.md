@@ -22,7 +22,7 @@ boosty-boost/
 │   │   ├── entrypoints/    # content script, popup, background
 │   │   ├── boosty/         # post API client
 │   │   ├── page/           # player detection and mounting
-│   │   ├── player/         # hls.js wrapper, recovery state machine, UI
+│   │   ├── player/         # Shaka wrapper, recovery state machine, UI
 │   │   ├── storage/        # positions and settings
 │   │   └── update/         # GitHub release checker, helper client
 │   └── tests/              # Vitest unit tests, Playwright e2e
@@ -41,6 +41,7 @@ boosty-boost/
 5. `helper/` exists since roadmap step 3.
 6. `extension/src/popup/`: popup parts other than updates (the on/off switch).
 7. `extension/src/parity/`: Boosty pings and request rules (ADR 009).
+8. `extension/src/player/`: Shaka DASH player, recovery adapter, keyboard ([ADR 010](docs/architecture/010-shaka-player-dash.md)).
 
 ## 3. Docs
 
@@ -130,8 +131,12 @@ To be filled by the scaffold steps.
 5. Go helper: strict `golangci-lint`, table tests, `httptest` fakes.
 6. A step is done when lint, typecheck and tests pass.
 7. The player follows ADR 009 request rules.
-   1. Use `REQUEST_POLICY` and `hlsRequestConfig` from `src/parity/`.
+   1. Use `REQUEST_POLICY` and `shakaConfig` from `src/parity/`.
    2. Call the parity client on play, progress, pause, seek, end.
+8. Player code talks to `Engine` and `MediaLike` (`src/player/types.ts`), never to Shaka.
+   1. Only `src/player/shaka.ts` imports Shaka; it is excluded from coverage.
+   2. Tests use the fakes in `src/player/testing.ts`.
+   3. Later steps hook in through `PlayerHandle`: events and slots.
 
 ## 6. Commit rules
 

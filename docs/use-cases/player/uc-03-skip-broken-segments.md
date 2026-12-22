@@ -1,7 +1,7 @@
 # UC-03: Skip broken segments
 
 **Module:** `extension/src/player`
-**Status:** Planned
+**Status:** In progress
 **Actors:** Viewer
 **Goal:** Bad frames do not freeze playback
 **Preconditions:** Video is playing in our player
@@ -9,7 +9,7 @@
 ## Main scenario (happy path)
 
 1. A media decode error happens.
-2. Player calls hls.js `recoverMediaError`.
+2. Player reloads the stream at the same position (Shaka has no in-place recovery).
 3. Playback continues.
 
 ## Alternative scenarios and errors

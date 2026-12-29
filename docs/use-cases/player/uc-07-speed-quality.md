@@ -22,6 +22,7 @@
 * **2b. Auto:** Quality follows bandwidth, capped to the player size.
 * **1d. Space after a mouse click:** Space plays or pauses, even right after a button click.
 * **1e. Space after Tab:** Space presses the button that Tab reached.
+* **1f. Non-Latin layout:** Letter keys work by their place, for example `f` on a Russian layout.
 
 ## Postconditions
 

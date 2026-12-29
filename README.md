@@ -23,6 +23,7 @@ Early releases for personal use. Chrome only; Windows first, macOS and Linux wor
 ## Keyboard shortcuts
 
 Click the player first; keys work only inside it.
+They also work on non-Latin layouts, such as Russian.
 
 | Key | Action |
 |-----|--------|

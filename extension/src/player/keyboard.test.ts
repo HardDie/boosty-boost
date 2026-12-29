@@ -7,10 +7,20 @@ import {
   type KeyInput,
   nextRate,
   PLAYBACK_RATES,
+  shortcutKey,
 } from "./keyboard";
 
 function input(key: string, overrides: Partial<KeyInput> = {}): KeyInput {
-  return { key, ctrlKey: false, metaKey: false, altKey: false, target: null, ...overrides };
+  return {
+    key,
+    code: "",
+    shiftKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    target: null,
+    ...overrides,
+  };
 }
 
 function actions(): { [K in keyof KeyActions]: Mock<KeyActions[K]> } {
@@ -67,6 +77,25 @@ describe("commandForKey", () => {
     expect(commandForKey(input("f", { target: document.createElement("textarea") }))).toBeNull();
     expect(commandForKey(input("f", { target: document.createElement("select") }))).toBeNull();
     expect(commandForKey(input("f", { target: window }))).toEqual({ type: "toggleFullscreen" });
+  });
+});
+
+describe("shortcutKey", () => {
+  it("uses the physical key on non-Latin layouts", () => {
+    expect(shortcutKey(input("а", { code: "KeyF" }))).toBe("f");
+    expect(shortcutKey(input("А", { code: "KeyF", shiftKey: true }))).toBe("f");
+    expect(shortcutKey(input("כ", { code: "KeyF" }))).toBe("f");
+    expect(shortcutKey(input("Б", { code: "Comma", shiftKey: true }))).toBe("<");
+    expect(shortcutKey(input("Ю", { code: "Period", shiftKey: true }))).toBe(">");
+    expect(shortcutKey(input("б", { code: "Comma" }))).toBe("б");
+    expect(commandForKey(input("а", { code: "KeyF" }))).toEqual({ type: "toggleFullscreen" });
+  });
+
+  it("keeps the typed letter on Latin layouts", () => {
+    expect(shortcutKey(input("F", { code: "KeyY" }))).toBe("f");
+    expect(shortcutKey(input("u", { code: "KeyF" }))).toBe("u");
+    expect(shortcutKey(input(",", { code: "KeyM" }))).toBe(",");
+    expect(shortcutKey(input("ArrowUp", { code: "ArrowUp" }))).toBe("ArrowUp");
   });
 });
 

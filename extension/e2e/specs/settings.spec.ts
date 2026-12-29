@@ -79,3 +79,22 @@ test("UC-07 space plays and pauses after a mouse click on fullscreen", async ({
   await expect.poll(async () => (await player.state()).paused).toBe(false);
   expect(await isFullscreen()).toBe(true);
 });
+
+test("UC-07 the F key toggles fullscreen on a Russian layout", async ({ openPost, page }) => {
+  const player = await openPost();
+  await player.start();
+  const isFullscreen = (): Promise<boolean> =>
+    page.evaluate(() => document.fullscreenElement !== null);
+  const cdp = await page.context().newCDPSession(page);
+  const pressF = async (): Promise<void> => {
+    const key = { key: "а", code: "KeyF", windowsVirtualKeyCode: 70 };
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", text: "а", ...key });
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+  };
+
+  await player.box.focus();
+  await pressF();
+  await expect.poll(isFullscreen).toBe(true);
+  await pressF();
+  await expect.poll(isFullscreen).toBe(false);
+});

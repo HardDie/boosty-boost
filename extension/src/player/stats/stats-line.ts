@@ -1,4 +1,5 @@
 import { serverLabel } from "../backup/messages";
+import { shortcutKey } from "../keyboard";
 import type { PlayerStats, Unsubscribe } from "../types";
 import { formatBitrate, formatQuality, formatSeconds } from "./format";
 import { HEALTH_LABELS, type HealthState, INITIAL_HEALTH, updateHealth } from "./health";
@@ -146,7 +147,7 @@ export function mountStatsLine(options: StatsLineOptions): Unsubscribe {
   };
   const onKeyDown = (event: Event): void => {
     const key = event as KeyboardEvent;
-    if (key.ctrlKey || key.metaKey || key.altKey || key.key.toLowerCase() !== STATS_KEY) {
+    if (key.ctrlKey || key.metaKey || key.altKey || shortcutKey(key) !== STATS_KEY) {
       return;
     }
     if (isTextField(key.composedPath()[0] ?? key.target)) {

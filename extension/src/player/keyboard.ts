@@ -35,6 +35,9 @@ export type KeyCommand =
 /** The parts of a `KeyboardEvent` that decide the command. */
 export interface KeyInput {
   readonly key: string;
+  /** Physical key, for example `KeyF`; used on non-Latin layouts. */
+  readonly code: string;
+  readonly shiftKey: boolean;
   readonly ctrlKey: boolean;
   readonly metaKey: boolean;
   readonly altKey: boolean;
@@ -70,6 +73,26 @@ const COMMANDS: Readonly<Record<string, KeyCommand>> = {
   ">": { type: "rateStep", direction: 1 },
 };
 
+const NON_LATIN_LETTER = /^(?!\p{Script=Latin})\p{L}$/u;
+
+/**
+ * The key as typed, letters in lower case.
+ * A non-Latin letter (Russian `а` on the F key) becomes the US key at that place.
+ * Latin layouts such as Dvorak and AZERTY keep their own letters.
+ */
+export function shortcutKey(event: Pick<KeyInput, "key" | "code" | "shiftKey">): string {
+  const { key, code, shiftKey } = event;
+  if (NON_LATIN_LETTER.test(key)) {
+    if (/^Key[A-Z]$/.test(code)) {
+      return code.slice(3).toLowerCase();
+    }
+    if (shiftKey && (code === "Comma" || code === "Period")) {
+      return code === "Comma" ? "<" : ">";
+    }
+  }
+  return key.length === 1 ? key.toLowerCase() : key;
+}
+
 interface ElementLike {
   readonly tagName?: unknown;
   readonly type?: unknown;
@@ -99,7 +122,7 @@ export function commandForKey(input: KeyInput): KeyCommand | null {
   if (input.ctrlKey || input.metaKey || input.altKey) {
     return null;
   }
-  const key = input.key.length === 1 && input.key !== " " ? input.key.toLowerCase() : input.key;
+  const key = shortcutKey(input);
   const command = Object.hasOwn(COMMANDS, key) ? COMMANDS[key] : undefined;
   if (command === undefined || controlOwnsKey(input.target, key, input.pointerFocused === true)) {
     return null;
@@ -166,6 +189,8 @@ export function bindKeyboard(element: HTMLElement, actions: KeyActions): Unsubsc
     const target = keyEvent.composedPath()[0] ?? keyEvent.target;
     const command = commandForKey({
       key: keyEvent.key,
+      code: keyEvent.code,
+      shiftKey: keyEvent.shiftKey,
       ctrlKey: keyEvent.ctrlKey,
       metaKey: keyEvent.metaKey,
       altKey: keyEvent.altKey,

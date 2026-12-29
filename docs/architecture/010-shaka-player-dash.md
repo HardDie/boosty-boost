@@ -80,6 +80,8 @@ Use option 1.
    3. Handled keys stop there; the page never sees them.
    4. Focused sliders keep the arrows; buttons focused by keyboard keep space.
    5. After a mouse click on a button, space still plays or pauses.
+   6. Non-Latin layouts use the physical key (`shortcutKey`).
+   7. Latin layouts keep the typed letter.
 8. Recovery adapter (`session.ts`) for the ADR 005 machine.
    1. Shaka category 1 (network): `networkError` with HTTP status and host.
    2. Request type 0 is `manifest`, 1 is `segment`; code 1003 is `timeout`.

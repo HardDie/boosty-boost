@@ -3,6 +3,7 @@
  * Lives in the overlay slot, inside the fullscreen element.
  */
 import type { Clock } from "../../storage/clock";
+import { shortcutKey } from "../keyboard";
 import { formatTime } from "../recovery/messages";
 import type { Session } from "../session";
 import type { Notify, PlayerLogEntry, ShowErrorAction, ToastLevel, Unsubscribe } from "../types";
@@ -305,7 +306,7 @@ export function mountErrorUi(options: ErrorUiOptions): ErrorUi {
     if (isEditable(target)) {
       return;
     }
-    if (key.key === "d" || key.key === "D") {
+    if (shortcutKey(key) === "d") {
       setPanel(!panelOpen);
     } else if (key.key === "Escape" && panelOpen) {
       onClose();

@@ -59,6 +59,9 @@ describe("commandForKey", () => {
     expect(commandForKey(input("m", { target: range }))).toEqual({ type: "toggleMute" });
     expect(commandForKey(input("m", { target: text }))).toBeNull();
     expect(commandForKey(input(" ", { target: button }))).toBeNull();
+    expect(commandForKey(input(" ", { target: button, pointerFocused: true }))).toEqual({
+      type: "togglePlay",
+    });
     expect(commandForKey(input("f", { target: button }))).toEqual({ type: "toggleFullscreen" });
     expect(commandForKey(input("f", { target: editable }))).toBeNull();
     expect(commandForKey(input("f", { target: document.createElement("textarea") }))).toBeNull();
@@ -119,6 +122,36 @@ describe("bindKeyboard", () => {
     press("k");
     expect(a.togglePlay).toHaveBeenCalledOnce();
     document.removeEventListener("keydown", page);
+    element.remove();
+  });
+
+  it("takes space from a button focused by mouse, not from one focused by keyboard", () => {
+    const element = document.createElement("div");
+    const clicked = document.createElement("button");
+    const tabbed = document.createElement("button");
+    element.append(clicked, tabbed);
+    document.body.append(element);
+    const a = actions();
+    const off = bindKeyboard(element, a);
+    const press = (key: string, target: Element): KeyboardEvent => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+
+    clicked.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    clicked.focus();
+    expect(press(" ", clicked).defaultPrevented).toBe(true);
+    press("ArrowUp", clicked);
+    expect(press(" ", clicked).defaultPrevented).toBe(true);
+    expect(a.togglePlay).toHaveBeenCalledTimes(2);
+
+    press("Tab", clicked);
+    tabbed.focus();
+    expect(press(" ", tabbed).defaultPrevented).toBe(false);
+    expect(a.togglePlay).toHaveBeenCalledTimes(2);
+
+    off();
     element.remove();
   });
 });

@@ -78,7 +78,8 @@ Use option 1.
    1. Space and `k` play or pause; `←`/`→` 5 s; `j`/`l` 10 s.
    2. `↑`/`↓` volume; `f` fullscreen; `m` mute; `<`/`>` speed.
    3. Handled keys stop there; the page never sees them.
-   4. Focused sliders keep the arrows; focused buttons keep space.
+   4. Focused sliders keep the arrows; buttons focused by keyboard keep space.
+   5. After a mouse click on a button, space still plays or pauses.
 8. Recovery adapter (`session.ts`) for the ADR 005 machine.
    1. Shaka category 1 (network): `networkError` with HTTP status and host.
    2. Request type 0 is `manifest`, 1 is `segment`; code 1003 is `timeout`.

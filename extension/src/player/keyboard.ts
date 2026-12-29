@@ -39,6 +39,8 @@ export interface KeyInput {
   readonly metaKey: boolean;
   readonly altKey: boolean;
   readonly target: EventTarget | null;
+  /** The target got focus from a mouse or touch, not from the keyboard. */
+  readonly pointerFocused?: boolean;
 }
 
 /** Player actions behind the commands. */
@@ -75,7 +77,7 @@ interface ElementLike {
 }
 
 /** True when the focused control needs `key` for itself. */
-function controlOwnsKey(target: EventTarget | null, key: string): boolean {
+function controlOwnsKey(target: EventTarget | null, key: string, pointerFocused: boolean): boolean {
   if (target === null) {
     return false;
   }
@@ -88,8 +90,8 @@ function controlOwnsKey(target: EventTarget | null, key: string): boolean {
     // Sliders (seek bar, volume) move with arrows; other keys are ours.
     return element.type !== "range" || ARROWS.has(key);
   }
-  // A focused button clicks on space.
-  return tag === "button" && key === " ";
+  // Space clicks a button reached by keyboard; after a mouse click it is ours.
+  return tag === "button" && key === " " && !pointerFocused;
 }
 
 /** The command for a key press, or null when the key is not ours. */
@@ -99,7 +101,7 @@ export function commandForKey(input: KeyInput): KeyCommand | null {
   }
   const key = input.key.length === 1 && input.key !== " " ? input.key.toLowerCase() : input.key;
   const command = Object.hasOwn(COMMANDS, key) ? COMMANDS[key] : undefined;
-  if (command === undefined || controlOwnsKey(input.target, key)) {
+  if (command === undefined || controlOwnsKey(input.target, key, input.pointerFocused === true)) {
     return null;
   }
   return command;
@@ -145,7 +147,20 @@ export function runCommand(command: KeyCommand, actions: KeyActions): void {
  * Handles shortcuts for key presses inside `element` only.
  * Handled keys do not reach the page; other keys pass through.
  */
-export function bindKeyboard(element: EventTarget, actions: KeyActions): Unsubscribe {
+export function bindKeyboard(element: HTMLElement, actions: KeyActions): Unsubscribe {
+  const doc = element.ownerDocument;
+  let lastInputWasPointer = false;
+  let pointerFocused: EventTarget | null = null;
+  const onPointerInput = (): void => {
+    lastInputWasPointer = true;
+  };
+  const onKeyInput = (): void => {
+    lastInputWasPointer = false;
+  };
+  // Also covers focus set by script after a click (Shaka's fullscreen button).
+  const onFocusIn = (event: Event): void => {
+    pointerFocused = lastInputWasPointer ? event.target : null;
+  };
   const onKeyDown = (event: Event): void => {
     const keyEvent = event as KeyboardEvent;
     const target = keyEvent.composedPath()[0] ?? keyEvent.target;
@@ -155,6 +170,7 @@ export function bindKeyboard(element: EventTarget, actions: KeyActions): Unsubsc
       metaKey: keyEvent.metaKey,
       altKey: keyEvent.altKey,
       target,
+      pointerFocused: target !== null && target === pointerFocused,
     });
     if (command === null) {
       return;
@@ -163,8 +179,15 @@ export function bindKeyboard(element: EventTarget, actions: KeyActions): Unsubsc
     keyEvent.stopPropagation();
     runCommand(command, actions);
   };
+  // On the document, so Tab into the player counts as keyboard focus.
+  doc.addEventListener("pointerdown", onPointerInput, true);
+  doc.addEventListener("keydown", onKeyInput, true);
+  element.addEventListener("focusin", onFocusIn);
   element.addEventListener("keydown", onKeyDown);
   return () => {
+    doc.removeEventListener("pointerdown", onPointerInput, true);
+    doc.removeEventListener("keydown", onKeyInput, true);
+    element.removeEventListener("focusin", onFocusIn);
     element.removeEventListener("keydown", onKeyDown);
   };
 }

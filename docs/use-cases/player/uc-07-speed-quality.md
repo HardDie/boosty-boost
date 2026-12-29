@@ -20,6 +20,8 @@
 * **1b. More keys:** `k` plays or pauses; `j` and `l` seek 10 s; up and down change volume.
 * **1c. Keys and focus:** Keys work only while focus is inside the player.
 * **2b. Auto:** Quality follows bandwidth, capped to the player size.
+* **1d. Space after a mouse click:** Space plays or pauses, even right after a button click.
+* **1e. Space after Tab:** Space presses the button that Tab reached.
 
 ## Postconditions
 

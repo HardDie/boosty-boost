@@ -56,3 +56,26 @@ test("UC-07 speed and quality persist across a reload", async ({ openPost, page,
   expect((await player.state()).rate).toBe(1.5);
   expect((await player.state()).height).toBe(144);
 });
+
+test("UC-07 space plays and pauses after a mouse click on fullscreen", async ({
+  openPost,
+  page,
+}) => {
+  const player = await openPost();
+  await player.start();
+  await player.playsPast(1);
+  const isFullscreen = (): Promise<boolean> =>
+    page.evaluate(() => document.fullscreenElement !== null);
+
+  await player.box.hover();
+  const button = player.host.locator(".shaka-fullscreen-button");
+  await button.click();
+  await expect.poll(isFullscreen).toBe(true);
+  await expect(button).toBeFocused();
+
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await player.state()).paused).toBe(true);
+  await page.keyboard.press("Space");
+  await expect.poll(async () => (await player.state()).paused).toBe(false);
+  expect(await isFullscreen()).toBe(true);
+});
